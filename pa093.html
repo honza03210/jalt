@@ -1,0 +1,1243 @@
+<title>PA093 Algorithm Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: drafting-table split — annotated source on the left, a sticky
+   explanation + live geometry plate on the right; stacks on phones. */
+:root {
+  --bg: #edf0f2;
+  --surface: #fbfcfc;
+  --ink: #16202a;
+  --muted: #56636f;
+  --faint: #687581;
+  --line: #d2d9de;
+  --grid: #e4e9ed;
+  --accent: #1d5bc9;
+  --accent-bg: rgba(29, 91, 201, 0.08);
+  --mark: #c27000;
+  --mark-bg: rgba(226, 150, 30, 0.16);
+  --bad: #c43b3b;
+  --chain-a: #0c8577;
+  --chain-b: #8b3db5;
+  --split-x: #d64545;
+  --split-y: #2b9447;
+  --k-kw: #8b3db5;
+  --k-type: #1d5bc9;
+  --k-str: #0c7a4f;
+  --k-num: #b4510a;
+  --k-com: #687581;
+  --k-pre: #a1450f;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1317; --surface: #151c22; --ink: #e1e7ec; --muted: #9aa7b2; --faint: #83919d;
+    --line: #29333c; --grid: #1a2229; --accent: #72a5ff; --accent-bg: rgba(114, 165, 255, 0.10);
+    --mark: #f2aa45; --mark-bg: rgba(242, 170, 69, 0.15); --bad: #ff7b7b;
+    --chain-a: #3fcab8; --chain-b: #c891f2; --split-x: #ff7d7d; --split-y: #62d283;
+    --k-kw: #c891f2; --k-type: #72a5ff; --k-str: #6fd39f; --k-num: #f2a565; --k-com: #8794a1; --k-pre: #f08d5a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1317; --surface: #151c22; --ink: #e1e7ec; --muted: #9aa7b2; --faint: #83919d;
+  --line: #29333c; --grid: #1a2229; --accent: #72a5ff; --accent-bg: rgba(114, 165, 255, 0.10);
+  --mark: #f2aa45; --mark-bg: rgba(242, 170, 69, 0.15); --bad: #ff7b7b;
+  --chain-a: #3fcab8; --chain-b: #c891f2; --split-x: #ff7d7d; --split-y: #62d283;
+  --k-kw: #c891f2; --k-type: #72a5ff; --k-str: #6fd39f; --k-num: #f2a565; --k-com: #8794a1; --k-pre: #f08d5a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-sans);
+  font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--accent-bg); padding: 0.05em 0.3em; border-radius: 3px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 1400px; margin: 0 auto; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding-block: 28px 18px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+h1 { font-size: clamp(24px, 3.2vw, 32px); line-height: 1.15; margin: 4px 0 0; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.keys { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.tab {
+  flex: none; display: flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer;
+  padding: 10px 14px 11px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.kbd { font-family: var(--font-mono); font-size: 11px; min-width: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); text-align: center; font-weight: 500; }
+.tab[aria-selected="true"] .kbd { border-color: var(--accent); color: var(--accent); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.codecol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(380px, 460px); align-items: start; }
+  .side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); order: 2; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .codecol { order: 1; }
+}
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+
+/* intro */
+.intro { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.intro h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.intro p { margin: 0; max-width: 72ch; color: var(--ink); }
+.cx { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; color: var(--accent); background: var(--accent-bg); padding: 1px 8px; border-radius: 99px; }
+.hint { font-size: 13px; color: var(--muted); }
+
+/* code */
+.file { overflow: hidden; }
+.file-head { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.file-head b { color: var(--ink); font-weight: 600; }
+.code { overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; padding-block: 6px; }
+.code-inner { display: inline-block; min-width: 100%; }
+.ln { display: flex; white-space: pre; }
+.no { flex: none; width: 44px; padding-right: 12px; text-align: right; color: var(--faint); user-select: none; font-variant-numeric: tabular-nums; }
+.tx { padding-right: 16px; }
+.plain .tx { opacity: 0.62; }
+.sec { position: relative; cursor: pointer; border-left: 3px solid transparent; }
+.sec:hover { background: var(--accent-bg); }
+.sec[aria-pressed="true"] { background: var(--mark-bg); border-left-color: var(--mark); }
+.sec:not([aria-pressed="true"]) { border-left-color: var(--line); }
+.sec-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 0 2px 44px;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+}
+.sec[aria-pressed="true"] .sec-head { color: var(--mark); }
+.sec-n { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0; }
+.live { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--mark); }
+.sec.is-live .live { display: inline-block; }
+.c-kw { color: var(--k-kw); } .c-ty { color: var(--k-type); } .c-str { color: var(--k-str); }
+.c-num { color: var(--k-num); } .c-com { color: var(--k-com); font-style: italic; } .c-pre { color: var(--k-pre); }
+
+/* explanation */
+.explain { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.code .explain { margin: 6px 10px 10px 44px; border: 1px solid var(--mark); border-radius: var(--r); background: var(--surface); white-space: normal; font-family: var(--font-sans); font-size: 15px; cursor: auto; }
+.ex-meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.explain h3 { margin: 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
+.ex-body { max-width: 65ch; }
+.ex-nav { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 5px 11px; cursor: pointer; font-size: 13.5px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+/* demo */
+.demo { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.demo-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.demo-title { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.demo-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 640 / 440; border: 1px solid var(--line); border-radius: 4px; touch-action: none; cursor: crosshair; background: var(--surface); }
+.scrub { display: flex; align-items: center; gap: 6px; }
+.scrub input { flex: 1; min-width: 0; accent-color: var(--mark); }
+.frame-n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 62px; text-align: right; }
+.caption { min-height: 3.2em; font-size: 14px; padding: 8px 10px; background: var(--mark-bg); border-radius: 4px; }
+.caption .tag { font-family: var(--font-mono); font-size: 11.5px; color: var(--mark); font-weight: 600; margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.usage { font-size: 12.5px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">PA093 · assignments/</div>
+      <h1>Algorithm walkthrough</h1>
+    </div>
+    <div class="keys">J / K: next / previous section &nbsp;·&nbsp; ← / →: step the demo</div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Algorithms"></nav>
+
+  <div class="layout">
+    <aside class="side" id="side">
+      <section class="panel explain" id="explain" aria-live="polite"></section>
+      <section class="panel demo" aria-label="Live demo">
+        <div class="demo-bar">
+          <span class="demo-title">Live demo</span>
+          <div class="demo-tools">
+            <button class="btn" id="modeBtn" type="button" hidden>Polygon mode</button>
+            <button class="btn" id="randBtn" type="button">Random</button>
+            <button class="btn" id="clearBtn" type="button">Clear</button>
+          </div>
+        </div>
+        <canvas id="cv" width="640" height="440" aria-label="Geometry demo canvas"></canvas>
+        <div class="scrub">
+          <button class="btn" id="prevF" type="button" aria-label="Previous step">◀</button>
+          <button class="btn" id="playF" type="button" aria-label="Play">Play</button>
+          <button class="btn" id="nextF" type="button" aria-label="Next step">▶</button>
+          <input type="range" id="frame" min="0" max="0" value="0" aria-label="Algorithm step">
+          <span class="frame-n" id="frameN">0 / 0</span>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="legend" id="legend"></div>
+        <div class="usage" id="usage">Click to add a point, drag to move, right-click or Shift-click to delete.</div>
+      </section>
+    </aside>
+    <main class="codecol" id="codecol"></main>
+  </div>
+</div>
+
+<script>
+const SOURCES = {"algorithm.hpp": "#pragma once\n\n#include \"geo/App.hpp\"\n\n#include <memory>\n#include <string>\n\n/// One visualised algorithm. The host app (main.cpp) owns the window and the\n/// point set; it forwards the hooks to whichever algorithm is selected.\n/// Read the scene from `app.points` / `app.isPolygonMode()` and draw with the\n/// app's helpers (`app.drawSegment`, `app.drawPolyline`, ...).\nclass Algorithm {\npublic:\n    virtual ~Algorithm() = default;\n\n    /// Name shown in the selector and the window title.\n    virtual std::string name() const = 0;\n\n    /// Called whenever the point set changes, and when this algorithm is selected.\n    virtual void onPointsChanged(const geo::App& app) = 0;\n\n    /// Called every frame while this algorithm is selected.\n    virtual void onDraw(const geo::App& app, sf::RenderWindow& w) = 0;\n};\n\n// Factories, one per assignment file. Add a new algorithm by declaring its\n// factory here and listing it in main.cpp.\nstd::unique_ptr<Algorithm> makeGiftWrapping();\nstd::unique_ptr<Algorithm> makeGrahamScan();\nstd::unique_ptr<Algorithm> makeSweepTriangulation();\nstd::unique_ptr<Algorithm> makeKDTree();\nstd::unique_ptr<Algorithm> makeDelaunayTriangulation();\nstd::unique_ptr<Algorithm> makeVoronoiDiagram();\n", "delaunay.hpp": "#pragma once\n\n#include \"geo/App.hpp\"\n#include <vector>\n\n/// Oriented edge u -> v (\"left of e\" depends on the direction).\nstruct Edge {\n    geo::Point u, v;\n    bool operator==(const Edge& o) const { return u == o.u && v == o.v; }\n};\n\nstruct Triangle {\n    geo::Point a, b, c;\n};\n\n/// Delaunay triangulation of the points (defined in delaunay_triangulation.cpp).\nstd::vector<Triangle> computeDelaunay(const std::vector<geo::Point>& S);\n", "delaunay_triangulation.cpp": "#include \"algorithm.hpp\"\n#include \"delaunay.hpp\"\n#include \"helpers.hpp\"\n#include <list>\n#include <vector>\n\nclass DelaunayTriangulation : public Algorithm {\n    friend std::vector<Triangle> computeDelaunay(const std::vector<geo::Point>& S);\n\n    using Circle = std::pair<geo::Point, float>;\n    std::vector<Triangle> DT;   // result, drawn by onDraw()\n\n    float distance(geo::Point p1, geo::Point p2){\n        return sqrt(pow(p1.x - p2.x, 2) + pow(p1.y - p2.y, 2));\n    }\n\n    bool point_inside(Circle c, geo::Point p){\n        return (distance_squared(c.first, p) < pow(c.second, 2));\n    }\n\n    float cross_product(geo::Point p1, geo::Point p2, geo::Point p3){\n        float u1 = p2.x - p1.x;\n        float v1 = p2.y - p1.y;\n        float u2 = p3.x - p1.x;\n        float v2 = p3.y - p1.y;\n        return u1 * v2 - v1 * u2;\n    }\n\n    Circle circum_circle(geo::Point p1, geo::Point p2, geo::Point p3){\n        float cp = cross_product(p1, p2, p3);\n        if (cp == 0) return {{0, 0}, 0};\n\n        float p1_sq = p1.x * p1.x + p1.y * p1.y;\n        float p2_sq = p2.x * p2.x + p2.y * p2.y;\n        float p3_sq = p3.x * p3.x + p3.y * p3.y;\n\n        float num = p1_sq * (p2.y - p3.y) + p2_sq * (p3.y - p1.y) + p3_sq * (p1.y - p2.y);\n        float cx = num / (2.0 * cp);\n        num = p1_sq * (p3.x - p2.x) + p2_sq * (p1.x - p3.x) + p3_sq * (p2.x - p1.x);\n        float cy = num / (2.0 * cp);\n        return {{cx, cy}, distance({cx, cy}, p1)};\n    }\n\n    float delaunay_dist(geo::Point a, geo::Point b, geo::Point p){\n        Circle c = circum_circle(a, b, p);\n        geo::Point center = c.first;\n        float dist = distance(center, p);\n        if (cross_product(a, b, center) < 0) {\n            return -dist;\n        }\n        return dist;\n    }\n\n    geo::Point closest_point(geo::Point p, const std::vector<geo::Point>& S){\n        geo::Point closest;\n        float min_dist = std::numeric_limits<float>::max();\n        for (int i = 0; i < S.size(); i++){\n            if (S[i] != p && distance(p, S[i]) < min_dist) {\n                closest = S[i];\n                min_dist = distance(p, closest);\n            }\n        }\n        return closest;\n    }\n\n    std::pair<bool, geo::Point> smallest_del_dist_left(Edge e, const std::vector<geo::Point>& S) {\n        geo::Point closest;\n        float min_dist = std::numeric_limits<float>::max();\n        bool found = false;\n        for (int i = 0; i < S.size(); i++){\n            if (S[i] != e.v && S[i] != e.u && cross_product(e.u, e.v, S[i]) > 0 && min_dist > delaunay_dist(e.u, e.v, S[i])) {\n                closest = S[i];\n                found = true;\n                min_dist = delaunay_dist(e.u, e.v, S[i]);\n            }\n        }\n        return {found, closest};\n    }\n\n    void add(Edge e, std::list<Edge>& AEL){\n        Edge e_rev = {e.v, e.u};\n        size_t size = AEL.size();\n        AEL.remove(e_rev);\n        if (AEL.size() == size) AEL.push_back(e);\n    }\n\n    void incrementalDelaunay(const std::vector<geo::Point>& S,\n                             std::list<Edge>& AEL,\n                             std::vector<Triangle>& DT) {\n        if (S.size() < 3) return;\n        geo::Point p1 = S[0];\n        geo::Point p2 = closest_point(p1, S);\n        Edge e = {p1, p2};\n        std::pair<bool, geo::Point> pp = smallest_del_dist_left(e, S);\n        if (!pp.first) {\n            std::swap(p1, p2);\n            e = {p1, p2};\n            pp = smallest_del_dist_left(e, S);\n            if (!pp.first) return;\n        }\n        geo::Point p = pp.second;\n        Edge e2, e3;\n        e2 = {p2, p};\n        e3 = {p, p1};\n        add(e, AEL);\n        add(e2, AEL);\n        add(e3, AEL);\n        DT.push_back({p1, p2, p});\n        while (AEL.size() > 0){\n            e = AEL.front();\n            AEL.pop_front();\n            Edge e_rev = {e.v, e.u};\n            pp = smallest_del_dist_left(e_rev, S);\n            p = pp.second;\n            if (!pp.first) continue;\n            e2 = {e.u, p};\n            e3 = {p, e.v};\n            add(e2, AEL);\n            add(e3, AEL);\n            DT.push_back({e.v, e.u, p});\n        }\n\n\n\n    }\n\npublic:\n    std::string name() const override { return \"Delaunay triangulation\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        DT.clear();\n        std::list<Edge> AEL;\n        incrementalDelaunay(app.points, AEL, DT);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        for (const auto& t : DT) {\n            app.drawPolyline(w, {t.a, t.b, t.c}, sf::Color::Red, /*closed=*/true);\n        }\n    }\n};\n\nstd::vector<Triangle> computeDelaunay(const std::vector<geo::Point>& S) {\n    DelaunayTriangulation dt;\n    std::list<Edge> AEL;\n    std::vector<Triangle> DT;\n    dt.incrementalDelaunay(S, AEL, DT);\n    return DT;\n}\n\nstd::unique_ptr<Algorithm> makeDelaunayTriangulation() { return std::make_unique<DelaunayTriangulation>(); }\n", "gift-wrapping.cpp": "#include \"algorithm.hpp\"\n#include \"helpers.hpp\"\n\nclass GiftWrapping : public Algorithm {\n    std::vector<geo::Point> hull;\n\n    const std::vector<geo::Point> computeHull(std::vector<geo::Point> points){\n        std::vector<geo::Point> hull = {};\n        if (points.size() <= 2) return points;\n        geo::Point max_point = points[0];\n        for (int i = 0; i < points.size(); i++){\n            if (points[i].y > max_point.y || (points[i].y == max_point.y && points[i].x > max_point.x)){\n                max_point = points[i];\n            }\n        }\n        geo::Point current_point = max_point;\n        hull.push_back(current_point);\n\n        while ((hull.size() <= 1 || current_point != hull[0]) && hull.size() <= points.size()){\n            geo::Point next_point = current_point;\n            for (int i = 0; i < points.size(); i++){\n                if (points[i] == current_point) continue;\n                if (next_point == current_point){\n                    next_point = points[i];\n                    continue;\n                }\n                float turn = left_turn_crit(current_point, next_point, points[i]);\n                if (turn > 0 || (turn == 0 &&\n                    distance_squared(current_point, points[i]) > distance_squared(current_point, next_point))){\n                    next_point = points[i];\n                }\n            }\n            if (next_point == current_point) break;\n            hull.push_back(next_point);\n            current_point = next_point;\n        }\n\n        return hull;\n    }\n\n\npublic:\n    std::string name() const override { return \"Gift wrapping\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        hull = computeHull(app.points);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        app.drawPolyline(w, hull, sf::Color::Red, true);\n    }\n};\n\nstd::unique_ptr<Algorithm> makeGiftWrapping() { return std::make_unique<GiftWrapping>(); }\n", "graham_scan.cpp": "#include \"algorithm.hpp\"\n#include \"graham_scan.hpp\"\n\nclass GrahamScan : public Algorithm {\n    std::vector<geo::Point> hull;\n\npublic:\n    std::string name() const override { return \"Graham scan\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        hull = computeHull(app.points);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        app.drawPolyline(w, hull, sf::Color::Red, true);\n    }\n};\n\nstd::unique_ptr<Algorithm> makeGrahamScan() { return std::make_unique<GrahamScan>(); }\n", "graham_scan.hpp": "#pragma once\n\n#include \"geo/App.hpp\"\n#include \"helpers.hpp\"\n\n#include <algorithm>\n#include <tuple>\n#include <vector>\n\n/**\n * Returns the convex hull of the points (Graham scan)\n */\ninline const std::vector<geo::Point> computeHull(std::vector<geo::Point> points){\n    std::vector<geo::Point> hull = {};\n    if (points.size() <= 2) return points;\n\n    // Find pivot q, the most right point qx = max(xi), q ∈ H (convex hull)\n    geo::Point max_point = points[0];\n    size_t max_point_index = 0;\n    for (int i = 0; i < points.size(); i++){\n        if (points[i].x > max_point.x || (points[i].x == max_point.x && points[i].y > max_point.y)){\n            max_point = points[i];\n            max_point_index = i;\n        }\n    }\n\n    // Sort all points according to the angle with q, index j corresponds to this sorted order\n    std::vector<std::tuple<geo::Point, float>> sorted_points;\n    geo::Point x_axis_point = geo::Point(max_point.x + 1, max_point.y);\n    for (geo::Point point : points){\n        sorted_points.push_back({\n            point,\n            angle_between_points(x_axis_point, max_point, point)\n        });\n    }\n    sorted_points.erase(sorted_points.begin() + max_point_index);\n    std::sort(sorted_points.begin(), sorted_points.end(),\n        [max_point](const auto& a, const auto& b) {\n            if (std::get<1>(a) != std::get<1>(b))\n                return std::get<1>(a) > std::get<1>(b);\n\n            return distance_squared(std::get<0>(a), max_point) >\n                distance_squared(std::get<0>(b), max_point);\n        }\n    );\n    std::vector<std::tuple<geo::Point, float>> sorted_points_filtered = {sorted_points[0]};\n    int iy = 0;\n    for (int i = 1; i < sorted_points.size(); i++){\n        if (std::get<1>(sorted_points_filtered[iy]) != std::get<1>(sorted_points[i])){\n            sorted_points_filtered.push_back(sorted_points[i]);\n            iy++;\n        }\n    }\n\n    hull.push_back(max_point);\n    hull.push_back(std::get<0>(sorted_points_filtered[0]));\n\n    for (int j = 1; j < sorted_points_filtered.size();) {\n        if (hull.size() == 2 ||\n            left_turn_crit(\n                hull[hull.size() - 2],\n                hull[hull.size() - 1],\n                std::get<0>(sorted_points_filtered[j])\n            ) < 0) {\n\n            hull.push_back(std::get<0>(sorted_points_filtered[j]));\n            j++;\n\n        } else {\n            hull.pop_back();\n        }\n    }\n\n    return hull;\n}\n", "helpers.hpp": "#pragma once\n\n#include \"geo/App.hpp\"\n#include <math.h>\n\ninline float angle_between_points(geo::Point a, geo::Point b, geo::Point c){\n    float d = atan2(c.y - b.y, c.x - b.x) - atan2(a.y - b.y, a.x - b.x);\n    return fmod(d + 2 * M_PI, 2 * M_PI);\n}\n\n\ninline float left_turn_crit(geo::Point a, geo::Point b, geo::Point c){\n    return (b.x - a.x)*(c.y - a.y) - (b.y - a.y)*(c.x - a.x);\n}\n\ninline float distance_squared(geo::Point a, geo::Point b){\n    return (std::pow(a.x - b.x, 2) + std::pow(a.y - b.y, 2));\n}\n", "kd_tree.cpp": "#include \"algorithm.hpp\"\n#include \"helpers.hpp\"\n#include <algorithm>\n#include <cmath>\n#include <memory>\n#include <set>\n#include <vector>\n\nstruct KdNode {\n    int k = 2;                          // dimensionality\n    int depth = 0;                      // current depth\n    geo::Point id;                      // point representation\n    KdNode* parent = nullptr;           // pointer to parent node\n    KdNode* lesser = nullptr;           // pointer to left child\n    KdNode* greater = nullptr;          // pointer to right child\n\n    KdNode(geo::Point p, int depth, KdNode* parent, int k = 2) : k(k), depth(depth), id(p), parent(parent) {}\n\n};\n\nclass KDTree : public Algorithm {\n    KdNode* root = nullptr;\n\n    static void destroy(KdNode* node) {\n        if (!node) return;\n        destroy(node->lesser);\n        destroy(node->greater);\n        delete node;\n    }\n\n    KdNode* build(std::vector<geo::Point> pts, int depth, KdNode* parent) {\n        if (pts.size() == 0) return nullptr;\n\n        if (depth % 2 == 0){\n            std::sort(pts.begin(), pts.end(), [](geo::Point p1, geo::Point p2){\n                return p1.x < p2.x;\n            });\n        } else {\n            std::sort(pts.begin(), pts.end(), [](geo::Point p1, geo::Point p2){\n                return p1.y < p2.y;\n            });\n        }\n\n        int half = std::floor(pts.size() / 2);\n        geo::Point med = pts[half];\n\n        KdNode* new_node = new KdNode(med, depth, parent, 2);\n\n        new_node->lesser = build(std::vector(pts.begin(), pts.begin() + half), depth + 1, new_node);\n        new_node->greater = build(std::vector(pts.begin() + half + 1, pts.end()), depth + 1, new_node);\n\n        return new_node;\n    }\n\n    \n    void drawNode(const geo::App& app, sf::RenderWindow& w, const KdNode* node,\n                  float minX, float maxX, float minY, float maxY) const {\n        if (!node) return;\n        if (node->depth % 2 == 0){\n            app.drawSegment(w, geo::Point(node->id.x, minY), geo::Point(node->id.x, maxY), {255, 128, 128}, std::max(1.f, 5.f - node->depth));\n            drawNode(app, w, node->lesser, minX, node->id.x, minY, maxY);\n            drawNode(app, w, node->greater, node->id.x, maxX, minY, maxY);\n        } else {\n            app.drawSegment(w, geo::Point(minX, node->id.y), geo::Point(maxX, node->id.y), {128, 255, 128}, std::max(1.f, 5.f - node->depth));\n            drawNode(app, w, node->lesser, minX, maxX, minY, node->id.y);\n            drawNode(app, w, node->greater, minX, maxX, node->id.y, maxY);\n        }\n    }\n\npublic:\n    ~KDTree() override { destroy(root); }\n\n    std::string name() const override { return \"k-D tree\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        destroy(root);\n        root = build(app.points, 0, nullptr);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        auto size = w.getSize();\n        drawNode(app, w, root, 0.f, static_cast<float>(size.x), 0.f, static_cast<float>(size.y));\n    }\n};\n\nstd::unique_ptr<Algorithm> makeKDTree() { return std::make_unique<KDTree>(); }\n", "main.cpp": "#include \"algorithm.hpp\"\n\n#include <vector>\n\n/// Single window hosting every algorithm. Number keys 1..9 select one,\n/// Tab cycles through them; all the usual point-editing controls still work.\nclass AlgorithmApp : public geo::App {\n    std::vector<std::unique_ptr<Algorithm>> algorithms;\n    std::size_t current = 0;\n\n    void select(std::size_t index) {\n        if (index >= algorithms.size()) return;\n        current = index;\n        window.setTitle(\"PA093 - \" + algorithms[current]->name());\n        recompute();\n    }\n\n    void onPointsChanged() override {\n        if (!algorithms.empty()) algorithms[current]->onPointsChanged(*this);\n    }\n\n    void onDraw(sf::RenderWindow& w) override {\n        if (!algorithms.empty()) algorithms[current]->onDraw(*this, w);\n        if (!showHud) return;\n\n        // selector list in the top-right corner\n        const float x = static_cast<float>(w.getSize().x) - 230.f;\n        for (std::size_t i = 0; i < algorithms.size(); i++) {\n            bool active = (i == current);\n            drawText(w, std::to_string(i + 1) + \": \" + algorithms[i]->name(),\n                     {x, 8.f + 18.f * static_cast<float>(i)},\n                     active ? sf::Color(220, 40, 40) : sf::Color(110, 110, 120),\n                     active ? 15 : 13);\n        }\n        drawText(w, \"Tab: next algorithm\",\n                 {x, 8.f + 18.f * static_cast<float>(algorithms.size())},\n                 sf::Color(150, 150, 160), 12);\n    }\n\n    void handleEvent(const sf::Event& event) override {\n        if (event.type == sf::Event::KeyPressed) {\n            auto code = event.key.code;\n            if (code >= sf::Keyboard::Num1 && code <= sf::Keyboard::Num9) {\n                select(static_cast<std::size_t>(code - sf::Keyboard::Num1));\n                return;\n            }\n            if (code >= sf::Keyboard::Numpad1 && code <= sf::Keyboard::Numpad9) {\n                select(static_cast<std::size_t>(code - sf::Keyboard::Numpad1));\n                return;\n            }\n            if (code == sf::Keyboard::Tab) {\n                select((current + 1) % algorithms.size());\n                return;\n            }\n        }\n        geo::App::handleEvent(event);   // keep default point editing\n    }\n\npublic:\n    AlgorithmApp() : geo::App(\"PA093\") {\n        algorithms.push_back(makeGiftWrapping());\n        algorithms.push_back(makeGrahamScan());\n        algorithms.push_back(makeSweepTriangulation());\n        algorithms.push_back(makeKDTree());\n        algorithms.push_back(makeDelaunayTriangulation());\n        algorithms.push_back(makeVoronoiDiagram());\n        select(0);\n    }\n};\n\nint main() {\n    AlgorithmApp app;\n    app.run();\n}\n", "sweep_triangulation.cpp": "#include \"algorithm.hpp\"\n#include \"graham_scan.hpp\"\n#include \"helpers.hpp\"\n#include <stack>\n#include <numeric>\n\nclass SweepTriangulation : public Algorithm {\n    std::vector<geo::Point> polygon;\n    std::vector<std::pair<geo::Point, geo::Point>> diagonals;\n\n    bool correct_triangle(bool right_path, geo::Point first, geo::Point second, geo::Point third){\n        if (right_path){\n            return (left_turn_crit(first, second, third) < 0);\n        } else {\n            return (left_turn_crit(first, third, second) < 0);\n\n        }\n    }\n    \n\n    void triangulate(std::vector<geo::Point> points){\n        diagonals.clear();\n\n        if (points.size() < 3) return;\n\n        // reverses clockwise polygon\n        float area = 0;\n        for (size_t i = 0; i < points.size(); i++) {\n            size_t j = (i + 1) % points.size();\n            area += points[i].x * points[j].y - points[j].x * points[i].y;\n        }\n        if (area < 0) std::reverse(points.begin(), points.end());\n        \n        // we sort the indices - we will still have the neighbor info in the *points* array\n        std::vector<int> order(points.size());\n        std::iota(order.begin(), order.end(), 0);\n        std::sort(order.begin(), order.end(), [&](int a, int b){\n            return points[a].x < points[b].x;\n        });\n\n        std::vector<int> right = {order[0]};\n        std::vector<int> left = {order[0]};\n\n        // more complicated than necessary, but it works\n        // we get the left and right path to the last vertex\n        int index = order[0];\n        while (index != order[points.size() - 1]){\n            index = ++index % points.size();\n            right.push_back(index);\n        }\n\n        index = order[0];\n        while (index != order[points.size() - 1]){\n            index = (index - 1 + points.size()) % points.size();\n            left.push_back(index);\n        }\n\n        // the algorithm from the slides with vector as a stack and indices to keep track of left/right path of a vertex\n        std::vector<int> stack;\n        stack.push_back(order[0]);\n        stack.push_back(order[1]);\n\n        int r_index = ((right[1] == order[1]) ? 1 : 0);\n        int l_index = ((right[1] == order[1]) ? 0 : 1);\n\n        for (int i = 2; i < points.size() - 1; i++) {\n            bool r = (order[i] == right[r_index + 1]);\n            r_index += r ? 1 : 0;\n            l_index += r ? 0 : 1;\n            if (((order[i] == right[r_index]) && (stack[stack.size() - 1] == right[r_index - 1]))\n              || ((order[i] == left[l_index]) && (stack[stack.size() - 1] == left[l_index - 1]))) {\n                while (stack.size() >= 2 && correct_triangle(r, points[order[i]], points[stack[stack.size() - 1]], points[stack[stack.size() - 2]])){\n                    diagonals.push_back({points[order[i]], points[stack[stack.size() - 2]]});\n                    stack.pop_back();\n                }\n                stack.push_back(order[i]);\n            } else {\n                int v_top = stack[stack.size() - 1];\n                while (stack.size() > 1) {\n                    diagonals.push_back({points[order[i]], points[stack[stack.size() - 1]]});\n                    stack.pop_back();\n                }\n                stack.pop_back();\n                stack.push_back(v_top);\n                stack.push_back(order[i]);\n            }\n        }\n\n        // connects the last vertex to all remaining on the stack\n        int bottom = order[points.size() - 1];\n        stack.pop_back();\n        while (stack.size() > 1) {\n            diagonals.push_back({points[bottom], points[stack[stack.size() - 1]]});\n            stack.pop_back();\n        }\n    }\n\n\npublic:\n    std::string name() const override { return \"Sweep triangulation\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        polygon = app.isPolygonMode() ? app.points : computeHull(app.points);\n        triangulate(polygon);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        if (!app.isPolygonMode()) app.drawPolyline(w, polygon, sf::Color::Black, /*closed=*/true);\n        for (const auto& d : diagonals) {\n            app.drawSegment(w, d.first, d.second, sf::Color::Red);\n        }\n    }\n};\n\nstd::unique_ptr<Algorithm> makeSweepTriangulation() { return std::make_unique<SweepTriangulation>(); }\n", "voronoi.cpp": "#include \"algorithm.hpp\"\n#include \"delaunay.hpp\"\n#include \"helpers.hpp\"\n#include <vector>\n\n#include <map>\n#include <tuple>\n\n/// A finished Voronoi edge. Unbounded edges (rays from the convex hull) are\n/// stored with `b` far outside the window so they can be drawn as segments.\nstruct VoronoiEdge {\n    geo::Point a, b;\n};\n\nusing Key = std::tuple<float, float, float, float>;\nstatic Key key(geo::Point a, geo::Point b) {\n    return {a.x, a.y, b.x, b.y};\n}\n\nclass VoronoiDiagram : public Algorithm {\n    std::vector<Triangle> DT;\n    std::vector<VoronoiEdge> voronoi;\n\n    geo::Point circumcenter(const Triangle& t) {\n        float cp = cross_product(t.a, t.b, t.c);\n        if (cp == 0) return {0, 0};\n\n        float ta_sq = t.a.x * t.a.x + t.a.y * t.a.y;\n        float tb_sq = t.b.x * t.b.x + t.b.y * t.b.y;\n        float tc_sq = t.c.x * t.c.x + t.c.y * t.c.y;\n\n        float num = ta_sq * (t.b.y - t.c.y) + tb_sq * (t.c.y - t.a.y) + tc_sq * (t.a.y - t.b.y);\n        float cx = num / (2.0 * cp);\n        num = ta_sq * (t.c.x - t.b.x) + tb_sq * (t.a.x - t.c.x) + tc_sq * (t.b.x - t.a.x);\n        float cy = num / (2.0 * cp);\n        return {cx, cy};\n    }\n\n    float cross_product(geo::Point p1, geo::Point p2, geo::Point p3){\n        float u1 = p2.x - p1.x;\n        float v1 = p2.y - p1.y;\n        float u2 = p3.x - p1.x;\n        float v2 = p3.y - p1.y;\n        return u1 * v2 - v1 * u2;\n    }\n\n    int get_triangle_index_from_edge(Edge e, std::map<Key, int>& owner){\n        std::map<Key, int>::iterator it = owner.find(key(e.u, e.v));\n        return (it == owner.end()) ? -1 : it->second;\n    }\n\n    std::vector<VoronoiEdge> constructVoronoi(const std::vector<Triangle>& DT) {\n        std::vector<VoronoiEdge> edges;\n\n        std::map<Key, int> owner;\n        for (int i = 0; i < DT.size(); i++){\n            const Triangle& t = DT[i];\n            owner[key(t.a, t.b)] = i;\n            owner[key(t.b, t.c)] = i;\n            owner[key(t.c, t.a)] = i;\n        }\n        std::vector<bool> triangle_complete (DT.size(), false);\n\n        for (int i = 0; i < DT.size(); i++){\n            if (triangle_complete[i]) continue;\n            geo::Point c = circumcenter(DT[i]);\n\n            int it = get_triangle_index_from_edge({DT[i].b, DT[i].a}, owner);\n            if (it == -1) {\n                geo::Point d = DT[i].b - DT[i].a;\n                geo::Point n(d.y, -d.x);\n                float len = std::sqrt(n.x * n.x + n.y * n.y);\n                geo::Point far = c + n * (10000.f / len);\n                edges.push_back({c, far});      \n            } else {\n                edges.push_back({c, circumcenter(DT[it])});\n            }\n\n            it = get_triangle_index_from_edge({DT[i].c, DT[i].b}, owner);\n            if (it == -1) {\n                geo::Point d = DT[i].c - DT[i].b;\n                geo::Point n(d.y, -d.x);\n                float len = std::sqrt(n.x * n.x + n.y * n.y);\n                geo::Point far = c + n * (10000.f / len);\n                edges.push_back({c, far});      \n            } else {\n                edges.push_back({c, circumcenter(DT[it])});\n            }\n\n            it = get_triangle_index_from_edge({DT[i].a, DT[i].c}, owner);\n            if (it == -1) {\n                geo::Point d = DT[i].a - DT[i].c;\n                geo::Point n(d.y, -d.x);\n                float len = std::sqrt(n.x * n.x + n.y * n.y);\n                geo::Point far = c + n * (10000.f / len);\n                edges.push_back({c, far});      \n            } else {\n                edges.push_back({c, circumcenter(DT[it])});\n            }\n\n            \n\n            triangle_complete[i] = true;\n        }\n\n\n        return edges;\n    }\n\npublic:\n    std::string name() const override { return \"Voronoi diagram\"; }\n\n    void onPointsChanged(const geo::App& app) override {\n        DT = computeDelaunay(app.points);\n        voronoi = constructVoronoi(DT);\n    }\n\n    void onDraw(const geo::App& app, sf::RenderWindow& w) override {\n        for (const auto& t : DT) {\n            app.drawPolyline(w, {t.a, t.b, t.c}, sf::Color::Black, /*closed=*/true, 1.f);\n        }\n        for (const auto& e : voronoi) {\n            app.drawSegment(w, e.a, e.b, sf::Color::Red, 2.f);\n        }\n    }\n};\n\nstd::unique_ptr<Algorithm> makeVoronoiDiagram() { return std::make_unique<VoronoiDiagram>(); }\n"};
+</script>
+<script>
+// JS ports of the assignment algorithms, instrumented to emit "frames"
+// (snapshots to draw). Each port follows the C++ code line by line so the demo
+// behaves like the real app. Coordinates are screen space (y grows downward).
+
+const ALGOS = (() => {
+  const turn = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const angleAt = (a, b, c) => {
+    const d = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
+    return (d + 2 * Math.PI) % (2 * Math.PI);
+  };
+  const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  const eq = (a, b) => a.x === b.x && a.y === b.y;
+  const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2));
+
+  // primitives
+  const F = (tag, caption, prims) => ({ tag, caption, prims });
+  const pt = (p, s, label) => ({ t: 'pt', p, s, label });
+  const seg = (a, b, s, w) => ({ t: 'seg', a, b, s, w });
+  const poly = (pts, closed, s, fill) => ({ t: 'poly', pts, closed, s, fill });
+  const circle = (c, r, s) => ({ t: 'circle', c, r, s });
+  const label = (p, text, s) => ({ t: 'label', p, text, s });
+  const rect = (x0, y0, x1, y1, s) => ({ t: 'rect', x0, y0, x1, y1, s });
+  const arc = (c, r, a0, a1, s) => ({ t: 'arc', c, r, a0, a1, s });
+
+  // ---------------------------------------------------------------- hulls
+  function grahamHull(points) {
+    if (points.length <= 2) return points.slice();
+    return traceGraham(points, true);
+  }
+
+  function traceGift(P) {
+    const fr = [];
+    if (P.length <= 2) {
+      fr.push(F('done', 'Fewer than 3 points: the input is returned unchanged.', [poly(P, true, 'result')]));
+      return fr;
+    }
+    let s = P[0];
+    for (const p of P) if (p.y > s.y || (p.y === s.y && p.x > s.x)) s = p;
+    fr.push(F('start', 'Start: the point with the largest y (lowest on screen). It must be on the hull.', [pt(s, 'active', 'start')]));
+    const hull = [s];
+    let cur = s;
+    while ((hull.length <= 1 || !eq(cur, hull[0])) && hull.length <= P.length) {
+      let nx = cur;
+      for (const p of P) {
+        if (eq(p, cur)) continue;
+        if (eq(nx, cur)) { nx = p; continue; }
+        const t = turn(cur, nx, p);
+        if (t > 0 || (t === 0 && d2(cur, p) > d2(cur, nx))) nx = p;
+      }
+      if (eq(nx, cur)) break;
+      hull.push(nx);
+      const rays = P.filter((p) => !eq(p, cur)).map((p) => seg(cur, p, 'ghost'));
+      fr.push(F('wrap',
+        `Step ${hull.length - 1}: scanned all ${P.length - 1} other points from the current vertex; the winner has every point on one side of the new edge.`,
+        [...rays, poly(hull.slice(0, -1), false, 'result'), seg(cur, nx, 'active', 3), pt(cur, 'stack'), pt(nx, 'active')]));
+      cur = nx;
+    }
+    fr.push(F('done', `Back at the start: hull has ${hull.length - 1} vertices (start point stored twice).`, [poly(hull, true, 'result')]));
+    return fr;
+  }
+
+  function traceGraham(P, hullOnly) {
+    const fr = [];
+    if (P.length <= 2) {
+      fr.push(F('done', 'Fewer than 3 points: the input is returned unchanged.', [poly(P, true, 'result')]));
+      return fr;
+    }
+    let q = P[0], qi = 0;
+    for (let i = 0; i < P.length; i++) {
+      if (P[i].x > q.x || (P[i].x === q.x && P[i].y > q.y)) { q = P[i]; qi = i; }
+    }
+    if (!hullOnly) fr.push(F('pivot', 'Pivot q: the rightmost point. It is guaranteed to be a hull vertex.', [seg(q, { x: q.x + 2000, y: q.y }, 'ghost'), pt(q, 'active', 'q')]));
+
+    const ax = { x: q.x + 1, y: q.y };
+    const sp = P.map((p) => ({ p, a: angleAt(ax, q, p) }));
+    sp.splice(qi, 1);
+    sp.sort((A, B) => (A.a !== B.a ? B.a - A.a : d2(B.p, q) - d2(A.p, q)));
+    if (!hullOnly) fr.push(F('sort', 'Points sorted by angle around q (descending); ties ordered farthest first. Numbers show the order.',
+      [...sp.map((e) => seg(q, e.p, 'ghost')), ...sp.map((e, i) => label(e.p, String(i + 1), 'small')), pt(q, 'active', 'q')]));
+
+    const f = [sp[0]];
+    const dropped = [];
+    for (let i = 1; i < sp.length; i++) {
+      if (f[f.length - 1].a !== sp[i].a) f.push(sp[i]); else dropped.push(sp[i].p);
+    }
+    if (!hullOnly) fr.push(F('filter', dropped.length
+      ? `Removed ${dropped.length} point(s) sharing an angle with a farther point; they cannot be hull vertices.`
+      : 'No two points share an exact angle with q, so nothing is removed (typical for random input).',
+    [...f.map((e) => seg(q, e.p, 'ghost')), ...dropped.map((p) => pt(p, 'dropped')), pt(q, 'active', 'q')]));
+
+    const hull = [q, f[0].p];
+    if (!hullOnly) fr.push(F('scan', 'Stack starts as [q, first sorted point].', [poly(hull, false, 'result'), ...hull.map((p) => pt(p, 'stack'))]));
+    let j = 1, guard = 0;
+    while (j < f.length && guard++ < 10 * P.length + 10) {
+      const c = f[j].p;
+      const ok = hull.length === 2 || turn(hull[hull.length - 2], hull[hull.length - 1], c) < 0;
+      if (!hullOnly) {
+        const prims = [poly(hull, false, 'result'), ...hull.map((p) => pt(p, 'stack')), seg(hull[hull.length - 1], c, ok ? 'active' : 'bad', 2.5), pt(c, 'active')];
+        fr.push(F('scan', ok
+          ? `Candidate #${j + 1} makes the correct turn: push it (stack size ${hull.length + 1}).`
+          : `Wrong turn at the top of the stack: pop it, it is a reflex vertex (stack size ${hull.length - 1}).`, prims));
+      }
+      if (ok) { hull.push(c); j++; } else hull.pop();
+    }
+    if (hullOnly) return hull;
+    fr.push(F('done', `Convex hull: ${hull.length} vertices.`, [poly(hull, true, 'result')]));
+    return fr;
+  }
+
+  // ------------------------------------------------- sweep triangulation
+  function correctTriangle(right, a, b, c) {
+    return right ? turn(a, b, c) < 0 : turn(a, c, b) < 0;
+  }
+
+  function traceSweep(P, polygonMode) {
+    const fr = [];
+    let points = polygonMode ? P.slice() : grahamHull(P);
+    const n = points.length;
+    const base = () => poly(points, true, 'muted');
+    if (n < 3) { fr.push(F('done', 'Need at least 3 vertices.', [poly(points, true, 'muted')])); return fr; }
+
+    let area = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += points[i].x * points[j].y - points[j].x * points[i].y; }
+    if (area < 0) points.reverse();
+    fr.push(F('orient', `Signed area (×2) = ${fmt(area)}${area < 0 ? ' < 0, so the vertex order was reversed' : ' ≥ 0, order kept'}. Labels show the vertex order.`,
+      [base(), ...points.map((p, i) => label(p, String(i), 'small'))]));
+
+    const order = points.map((_, i) => i);
+    order.sort((a, b) => points[a].x - points[b].x);
+    fr.push(F('sort', 'Vertex indices sorted by x: the sweep visits them left to right in this order.',
+      [base(), ...order.map((idx, k) => label(points[idx], String(k + 1), 'small'))]));
+
+    const right = [order[0]], left = [order[0]];
+    let index = order[0];
+    while (index !== order[n - 1]) { index = (index + 1) % n; right.push(index); }
+    index = order[0];
+    while (index !== order[n - 1]) { index = (index - 1 + n) % n; left.push(index); }
+    fr.push(F('chains', `Two chains from leftmost to rightmost vertex: "right" (forward, ${right.length} vertices) and "left" (backward, ${left.length}).`,
+      [poly(right.map((i) => points[i]), false, 'a'), poly(left.map((i) => points[i]), false, 'b'),
+        pt(points[order[0]], 'active'), pt(points[order[n - 1]], 'active')]));
+
+    const diags = [];
+    const stack = [order[0], order[1]];
+    let rI = right[1] === order[1] ? 1 : 0;
+    let lI = right[1] === order[1] ? 0 : 1;
+    const snap = (cur, caption, tag = 'sweep') => fr.push(F(tag, caption, [
+      base(), ...diags.map(([a, b]) => seg(a, b, 'result')),
+      ...stack.map((i, k) => pt(points[i], 'stack', String(k + 1))),
+      ...(cur !== undefined ? [pt(points[cur], 'active')] : [])]));
+    snap(undefined, 'Stack starts with the two leftmost vertices (stack positions shown).', 'setup');
+
+    for (let i = 2; i < n - 1; i++) {
+      const r = order[i] === right[rI + 1];
+      rI += r ? 1 : 0;
+      lI += r ? 0 : 1;
+      const top = stack[stack.length - 1];
+      if ((order[i] === right[rI] && top === right[rI - 1]) || (order[i] === left[lI] && top === left[lI - 1])) {
+        let added = 0;
+        while (stack.length >= 2 && correctTriangle(r, points[order[i]], points[stack[stack.length - 1]], points[stack[stack.length - 2]])) {
+          diags.push([points[order[i]], points[stack[stack.length - 2]]]);
+          stack.pop();
+          added++;
+        }
+        stack.push(order[i]);
+        snap(order[i], `Vertex ${i + 1} is on the same chain (${r ? 'right' : 'left'}) as the stack top: ${added} diagonal(s) added while the triangle stays inside.`, 'same');
+      } else {
+        const vTop = stack[stack.length - 1];
+        let added = 0;
+        while (stack.length > 1) { diags.push([points[order[i]], points[stack[stack.length - 1]]]); stack.pop(); added++; }
+        stack.pop();
+        stack.push(vTop);
+        stack.push(order[i]);
+        snap(order[i], `Vertex ${i + 1} is on the opposite chain: it sees the whole stack, ${added} diagonal(s) added, stack reset to [old top, v].`, 'opposite');
+      }
+    }
+    const bottom = order[n - 1];
+    stack.pop();
+    while (stack.length > 1) { diags.push([points[bottom], points[stack[stack.length - 1]]]); stack.pop(); }
+    fr.push(F('last', `Rightmost vertex connected to the remaining stack. ${diags.length} diagonals total (a simple n-gon needs n − 3 = ${n - 3}).`,
+      [base(), ...diags.map(([a, b]) => seg(a, b, 'result')), pt(points[bottom], 'active')]));
+    fr.diagonals = diags;
+    return fr;
+  }
+
+  // ------------------------------------------------------------- k-D tree
+  function traceKD(P, W, H) {
+    const fr = [];
+    const nodes = [];
+    const build = (pts, depth, b) => {
+      if (pts.length === 0) return null;
+      pts = pts.slice();
+      if (depth % 2 === 0) pts.sort((p1, p2) => p1.x - p2.x); else pts.sort((p1, p2) => p1.y - p2.y);
+      const half = Math.floor(pts.length / 2);
+      const med = pts[half];
+      const node = { p: med, depth, b };
+      nodes.push(node);
+      const lb = depth % 2 === 0 ? [b[0], med.x, b[2], b[3]] : [b[0], b[1], b[2], med.y];
+      const gb = depth % 2 === 0 ? [med.x, b[1], b[2], b[3]] : [b[0], b[1], med.y, b[3]];
+      node.lesser = build(pts.slice(0, half), depth + 1, lb);
+      node.greater = build(pts.slice(half + 1), depth + 1, gb);
+      return node;
+    };
+    build(P, 0, [0, W, 0, H]);
+    const line = (nd) => {
+      const w = Math.max(0.75, 5 - nd.depth);
+      return nd.depth % 2 === 0
+        ? seg({ x: nd.p.x, y: nd.b[2] }, { x: nd.p.x, y: nd.b[3] }, 'splitx', w)
+        : seg({ x: nd.b[0], y: nd.p.y }, { x: nd.b[1], y: nd.p.y }, 'splity', w);
+    };
+    if (!nodes.length) { fr.push(F('done', 'No points: empty tree.', [])); return fr; }
+    nodes.forEach((nd, k) => {
+      fr.push(F(k === 0 ? 'root' : 'build',
+        `Node ${k + 1}/${nodes.length} (depth ${nd.depth}): sorted its cell's points by ${nd.depth % 2 === 0 ? 'x' : 'y'}, median splits the cell ${nd.depth % 2 === 0 ? 'vertically' : 'horizontally'}.`,
+        [rect(nd.b[0], nd.b[1], nd.b[2], nd.b[3], 'cell'), ...nodes.slice(0, k + 1).map(line), pt(nd.p, 'active')]));
+    });
+    fr.push(F('done', `Finished: ${nodes.length} nodes. Red = x-split, green = y-split; thickness 5 − depth.`, nodes.map(line)));
+    return fr;
+  }
+
+  // ------------------------------------------------------------- Delaunay
+  const dist = (a, b) => Math.sqrt(d2(a, b));
+  const cross = (p1, p2, p3) => (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x);
+  function circumCircle(p1, p2, p3) {
+    const cp = cross(p1, p2, p3);
+    if (cp === 0) return { c: { x: 0, y: 0 }, r: 0 };
+    const s1 = p1.x * p1.x + p1.y * p1.y, s2 = p2.x * p2.x + p2.y * p2.y, s3 = p3.x * p3.x + p3.y * p3.y;
+    const cx = (s1 * (p2.y - p3.y) + s2 * (p3.y - p1.y) + s3 * (p1.y - p2.y)) / (2 * cp);
+    const cy = (s1 * (p3.x - p2.x) + s2 * (p1.x - p3.x) + s3 * (p2.x - p1.x)) / (2 * cp);
+    const c = { x: cx, y: cy };
+    return { c, r: dist(c, p1) };
+  }
+  function delaunayDist(a, b, p) {
+    const { c } = circumCircle(a, b, p);
+    const d = dist(c, p);
+    return cross(a, b, c) < 0 ? -d : d;
+  }
+  function closestPoint(p, S) {
+    let best = null, m = Infinity;
+    for (const s of S) if (!eq(s, p) && dist(p, s) < m) { best = s; m = dist(p, s); }
+    return best;
+  }
+  function smallestLeft(e, S) {
+    let best = null, m = Infinity;
+    for (const s of S) {
+      if (!eq(s, e.v) && !eq(s, e.u) && cross(e.u, e.v, s) > 0 && m > delaunayDist(e.u, e.v, s)) {
+        best = s; m = delaunayDist(e.u, e.v, s);
+      }
+    }
+    return best;
+  }
+  const edgeEq = (a, b) => eq(a.u, b.u) && eq(a.v, b.v);
+  function addEdge(e, AEL) {
+    const rev = { u: e.v, v: e.u };
+    const before = AEL.length;
+    for (let i = AEL.length - 1; i >= 0; i--) if (edgeEq(AEL[i], rev)) AEL.splice(i, 1);
+    if (AEL.length === before) AEL.push(e);
+  }
+
+  function traceDelaunay(S, record = true) {
+    const fr = [];
+    const DT = [];
+    const AEL = [];
+    const tri = (t, s) => poly([t.a, t.b, t.c], true, s, s === 'active');
+    const snap = (tag, caption, extra = []) => {
+      if (!record) return;
+      fr.push(F(tag, caption, [...DT.map((t) => tri(t, 'result')), ...AEL.map((e) => seg(e.u, e.v, 'ael', 2)), ...extra]));
+    };
+    if (S.length < 3) { snap('done', 'Fewer than 3 points: nothing to triangulate.'); return { fr, DT }; }
+    let p1 = S[0];
+    let p2 = closestPoint(p1, S);
+    snap('seed', 'Seed edge: S[0] and its nearest neighbour. A nearest-neighbour pair is always a Delaunay edge.',
+      [seg(p1, p2, 'active', 3), pt(p1, 'active', 'p1'), pt(p2, 'active', 'p2')]);
+    let e = { u: p1, v: p2 };
+    let p = smallestLeft(e, S);
+    if (!p) {
+      [p1, p2] = [p2, p1];
+      e = { u: p1, v: p2 };
+      p = smallestLeft(e, S);
+      if (!p) { snap('done', 'All points collinear: no triangle.'); return { fr, DT }; }
+    }
+    addEdge(e, AEL); addEdge({ u: p2, v: p }, AEL); addEdge({ u: p, v: p1 }, AEL);
+    DT.push({ a: p1, b: p2, c: p });
+    const cc0 = circumCircle(p1, p2, p);
+    snap('first', 'First triangle: the point left of p1→p2 with the smallest Delaunay distance. Its circumcircle is empty. Its 3 edges enter the active edge list (amber).',
+      [circle(cc0.c, cc0.r, 'circle'), tri(DT[0], 'active')]);
+    let guard = 0;
+    while (AEL.length > 0 && guard++ < 20 * S.length + 50) {
+      e = AEL.shift();
+      const rev = { u: e.v, v: e.u };
+      p = smallestLeft(rev, S);
+      if (!p) {
+        snap('ael', 'Popped edge has no point on its outer side: it is a convex-hull edge, nothing to add.', [seg(e.u, e.v, 'bad', 3)]);
+        continue;
+      }
+      addEdge({ u: e.u, v: p }, AEL);
+      addEdge({ u: p, v: e.v }, AEL);
+      DT.push({ a: e.v, b: e.u, c: p });
+      const cc = circumCircle(e.v, e.u, p);
+      snap('ael', `Popped an edge, found the best point on its other side → triangle #${DT.length}. ${AEL.length} edge(s) still active.`,
+        [circle(cc.c, cc.r, 'circle'), tri(DT[DT.length - 1], 'active'), seg(e.u, e.v, 'active', 3)]);
+    }
+    snap('done', `Done: ${DT.length} triangles, active edge list empty.`);
+    return { fr, DT };
+  }
+
+  // -------------------------------------------------------------- Voronoi
+  function circumcenter(t) { return circumCircle(t.a, t.b, t.c).c; }
+  function traceVoronoi(S) {
+    const fr = [];
+    const { DT } = traceDelaunay(S, false);
+    const dtPrims = DT.map((t) => poly([t.a, t.b, t.c], true, 'muted'));
+    fr.push(F('dt', `Input: Delaunay triangulation with ${DT.length} triangles.`, dtPrims));
+    const key = (a, b) => `${a.x},${a.y},${b.x},${b.y}`;
+    const owner = new Map();
+    DT.forEach((t, i) => { owner.set(key(t.a, t.b), i); owner.set(key(t.b, t.c), i); owner.set(key(t.c, t.a), i); });
+    const centers = DT.map(circumcenter);
+    fr.push(F('centers', 'Every triangle\'s circumcentre is a Voronoi vertex.', [...dtPrims, ...centers.map((c) => pt(c, 'vertex'))]));
+    const edges = [];
+    let rays = 0;
+    DT.forEach((t, i) => {
+      const c = centers[i];
+      for (const [a, b] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]]) {
+        const it = owner.has(key(b, a)) ? owner.get(key(b, a)) : -1;
+        if (it === -1) {
+          const d = { x: b.x - a.x, y: b.y - a.y };
+          const nrm = { x: d.y, y: -d.x };
+          const len = Math.sqrt(nrm.x * nrm.x + nrm.y * nrm.y);
+          edges.push([c, { x: c.x + nrm.x * (10000 / len), y: c.y + nrm.y * (10000 / len) }]);
+          rays++;
+        } else edges.push([c, centers[it]]);
+      }
+      fr.push(F('edges', `Triangle ${i + 1}/${DT.length}: three edges emitted (segments to neighbours' circumcentres, rays for hull edges).`,
+        [...dtPrims, ...edges.map(([a, b]) => seg(a, b, 'result', 2)), poly([t.a, t.b, t.c], true, 'active', true), pt(c, 'vertex')]));
+    });
+    fr.push(F('done', `Voronoi diagram: ${edges.length} edges emitted (${rays} rays). Interior edges are emitted twice, once per triangle.`,
+      [...dtPrims, ...edges.map(([a, b]) => seg(a, b, 'result', 2))]));
+    return fr;
+  }
+
+  // -------------------------------------------------------------- helpers
+  function traceHelpers(P) {
+    const [a, b, c] = P;
+    const t = turn(a, b, c);
+    const ang = angleAt(a, b, c);
+    const base = [poly([a, b, c], false, 'muted'), pt(a, 'active', 'a'), pt(b, 'active', 'b'), pt(c, 'active', 'c')];
+    const a0 = Math.atan2(a.y - b.y, a.x - b.x);
+    return [
+      F('angle', `angle_between_points(a, b, c) = ${ang.toFixed(3)} rad (${(ang * 180 / Math.PI).toFixed(1)}°), measured at b from b→a to b→c.`,
+        [seg(b, a, 'result', 2), seg(b, c, 'result', 2), arc(b, 34, a0, a0 + ang, 'active'), ...base.slice(1)]),
+      F('turn', `left_turn_crit(a, b, c) = ${fmt(t)} → ${t > 0 ? 'positive: c turns clockwise on screen' : t < 0 ? 'negative: c turns counter-clockwise on screen' : 'zero: collinear'}.`,
+        [poly([a, b, c], true, t > 0 ? 'a' : 'b', true), ...base]),
+      F('dist', `distance_squared(a, b) = ${fmt(d2(a, b))} (distance ${fmt(Math.sqrt(d2(a, b)))}).`, [seg(a, b, 'active', 3), ...base]),
+    ];
+  }
+
+  // Random x-monotone polygon: upper chain in the top band, lower chain in the
+  // bottom band, vertices in counter-clockwise order as seen on screen.
+  function randomMonotone(rand, W, H, n) {
+    const xs = new Set();
+    while (xs.size < n) xs.add(Math.round(60 + rand() * (W - 120)));
+    const sorted = [...xs].sort((a, b) => a - b);
+    const mid = H / 2;
+    const upper = [], lower = [];
+    for (let i = 1; i < n - 1; i++) {
+      if (rand() < 0.5) upper.push({ x: sorted[i], y: Math.round(50 + rand() * (mid - 80)) });
+      else lower.push({ x: sorted[i], y: Math.round(mid + 30 + rand() * (mid - 80)) });
+    }
+    const first = { x: sorted[0], y: Math.round(mid - 20 + rand() * 40) };
+    const last = { x: sorted[n - 1], y: Math.round(mid - 20 + rand() * 40) };
+    return [first, ...lower, last, ...upper.reverse()];
+  }
+
+  return {
+    turn, angleAt, grahamHull, randomMonotone,
+    gift: (P) => traceGift(P),
+    graham: (P) => traceGraham(P, false),
+    sweep: (P, opts) => traceSweep(P, opts.polygon),
+    kd: (P, opts) => traceKD(P, opts.W, opts.H),
+    delaunay: (P) => traceDelaunay(P).fr,
+    voronoi: (P) => traceVoronoi(P),
+    helpers: (P) => traceHelpers(P),
+    _delaunayTriangles: (P) => traceDelaunay(P, false).DT,
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = ALGOS;
+
+</script>
+<script>
+// Code sections and their explanations. Each section is located in the real
+// source by `from` (first line containing the text, searched after the previous
+// section). It ends at the line matching `to` (a leading "=" means the trimmed
+// line must equal the rest) or, without `to`, just before the next section.
+// `tag` links the section to demo frames with the same tag.
+
+const TABS = [
+  {
+    id: 'gift', title: 'Gift wrapping', algo: 'gift', complexity: 'O(n·h)',
+    intro: 'Jarvis march. Start from a point known to be on the hull, then repeatedly pick the point that leaves every other point on one side of the new edge, until the walk returns to the start.',
+    files: [{
+      name: 'gift-wrapping.cpp', sections: [
+        { from: 'class GiftWrapping', to: 'std::vector<geo::Point> hull;', title: 'Stored result',
+          body: 'The algorithm object keeps the last computed hull so <code>onDraw()</code> can render it every frame without recomputing.' },
+        { from: 'const std::vector<geo::Point> computeHull', title: 'Trivial input',
+          body: 'With two or fewer points the hull is the input itself. Returning early also protects the main loop from degenerate cases.' },
+        { from: 'geo::Point max_point = points[0];', tag: 'start', title: 'Pick a hull point to start from',
+          body: 'The point with the largest <code>y</code> (lowest on screen, since screen y grows downward) is extreme, so it must be a hull vertex. Ties on <code>y</code> are broken by the larger <code>x</code>, which keeps the choice unique.' },
+        { from: 'geo::Point current_point = max_point;', tag: 'start', title: 'Initialise the walk',
+          body: 'The start point is the first hull vertex and the current position of the "wrapping string".' },
+        { from: 'while ((hull.size() <= 1', to: 'while ((hull.size() <= 1', tag: 'wrap', title: 'Loop until back at the start',
+          body: 'Keep wrapping until <code>current_point</code> returns to <code>hull[0]</code>. The second condition, <code>hull.size() &lt;= points.size()</code>, is a safety cap: the hull can never have more vertices than the input, so floating-point trouble can not cause an endless loop.' },
+        { from: 'geo::Point next_point = current_point;', to: '=continue;', tag: 'wrap', title: 'First candidate',
+          body: '<code>next_point</code> starts equal to the current point, meaning "no candidate yet". The first point that differs from the current one becomes the initial candidate.' },
+        { from: 'float turn = left_turn_crit', tag: 'wrap', title: 'Keep the most extreme candidate',
+          body: 'For every point, <code>left_turn_crit(current, candidate, p)</code> tells which side of the line current→candidate the point lies on. If <code>p</code> is on the positive side, the candidate edge is not a hull edge, so <code>p</code> replaces it.<br><br>If <code>p</code> is collinear (<code>turn == 0</code>), the farther point wins. That skips points lying in the middle of a hull edge.<br><br>After the scan, every point is on the non-positive side of the edge current→candidate, which makes it a hull edge.' },
+        { from: 'if (next_point == current_point) break;', to: 'current_point = next_point;', tag: 'wrap', title: 'Advance',
+          body: 'If no candidate was found (all points identical) the loop stops. Otherwise the winner is appended to the hull and becomes the new current point. The final iteration appends the start point again, so the returned vector is closed.' },
+        { from: 'return hull;', to: 'return hull;', tag: 'done', title: 'Result',
+          body: 'Each wrap step scans all <code>n</code> points, and there are <code>h</code> steps (one per hull vertex), so the running time is <b>O(n·h)</b>. It is fast when the hull is small and O(n²) in the worst case (all points on a circle).' },
+        { from: 'public:', tag: 'done', title: 'Hooking into the app',
+          body: 'The <code>Algorithm</code> interface: <code>onPointsChanged()</code> recomputes the hull whenever the user edits points, and <code>onDraw()</code> draws it as a closed red polyline.' },
+        { from: 'std::unique_ptr<Algorithm> makeGiftWrapping', title: 'Factory',
+          body: 'Declared in <code>algorithm.hpp</code> and registered in <code>main.cpp</code>. The class itself stays private to this file.' },
+      ],
+    }],
+  },
+  {
+    id: 'graham', title: 'Graham scan', algo: 'graham', complexity: 'O(n log n)',
+    intro: 'Sort the points by angle around a pivot that is surely on the hull, then walk them in order with a stack, popping every vertex that would make a reflex (wrong-direction) turn.',
+    files: [{
+      name: 'graham_scan.hpp', sections: [
+        { from: 'inline const std::vector<geo::Point> computeHull', title: 'Shared hull function',
+          body: 'The hull is computed in a header (<code>inline</code>) so the sweep triangulation can reuse it to turn a point set into a convex polygon. Two or fewer points are returned as they are.' },
+        { from: '// Find pivot q', tag: 'pivot', title: 'Choose the pivot q',
+          body: 'The rightmost point (largest <code>x</code>, ties broken by larger <code>y</code>) is extreme and therefore a hull vertex. Its index is stored too, so it can be removed from the list later.' },
+        { from: '// Sort all points according', tag: 'sort', title: 'Measure angles around q',
+          body: 'A helper point one unit to the right of <code>q</code> defines the reference direction (the +x axis). <code>angle_between_points(x_axis_point, q, p)</code> gives the angle of <code>p</code> around <code>q</code> in [0, 2π).<br><br>Because <code>q</code> is rightmost, every other point lies in the left half-plane, so the angles fall between π/2 and 3π/2 and do not wrap around 0. The pivot itself is then erased from the list.' },
+        { from: 'std::sort(sorted_points.begin()', tag: 'sort', title: 'Sort by angle, then distance',
+          body: 'Points are sorted by angle in descending order. In screen coordinates this sweeps from straight up, through the left, to straight down, i.e. counter-clockwise as seen on screen.<br><br>Points with the same angle are ordered by distance from <code>q</code>, farthest first, which the next step relies on.' },
+        { from: 'std::vector<std::tuple<geo::Point, float>> sorted_points_filtered', tag: 'filter', title: 'Drop collinear points',
+          body: 'Of several points on the same ray from <code>q</code>, only the farthest can be on the hull. Since the farthest comes first after sorting, the loop keeps the first point of each angle and skips the rest.<br><br>The comparison uses exact float equality, so this only removes points that are exactly collinear with <code>q</code>.' },
+        { from: 'hull.push_back(max_point);', tag: 'scan', title: 'Seed the stack',
+          body: '<code>hull</code> is used as a stack. It starts with the pivot and the first point in angular order; both are guaranteed hull vertices.' },
+        { from: 'for (int j = 1; j < sorted_points_filtered.size();)', to: ') < 0) {', tag: 'scan', title: 'Turn test',
+          body: 'For the next candidate <code>p_j</code>, look at the top two stack entries. If <code>left_turn_crit(second, top, p_j) &lt; 0</code> the path second→top→p_j keeps turning the same way as the hull, so <code>top</code> can stay.<br><br>Note that <code>j</code> is not incremented in the loop header: it only advances when a point is pushed.' },
+        { from: 'hull.push_back(std::get<0>(sorted_points_filtered[j]));', to: 'j++;', tag: 'scan', title: 'Push',
+          body: 'Correct turn: push the candidate and move on to the next sorted point.' },
+        { from: '} else {', to: 'hull.pop_back();', tag: 'scan', title: 'Pop',
+          body: 'Wrong turn: the top of the stack is a reflex vertex and can not be on the hull. Pop it and test the same candidate again against the new top two.' },
+        { from: 'return hull;', to: 'return hull;', tag: 'done', title: 'Result',
+          body: 'Every point is pushed once and popped at most once, so the scan is O(n). The sort dominates: <b>O(n log n)</b> in total.' },
+      ],
+    }, {
+      name: 'graham_scan.cpp', sections: [
+        { from: 'class GrahamScan', tag: 'done', title: 'Wrapper',
+          body: 'A thin <code>Algorithm</code> around <code>computeHull()</code> from the header: recompute on change, draw the closed hull in red.' },
+      ],
+    }],
+  },
+  {
+    id: 'sweep', title: 'Sweep triangulation', algo: 'sweep', complexity: 'O(n log n)',
+    intro: 'Triangulates an x-monotone polygon. Vertices are swept left to right; a stack holds vertices that still need diagonals. Each new vertex is either on the same chain as the stack top or on the opposite chain, and the two cases add diagonals differently.',
+    polygonMode: true,
+    files: [{
+      name: 'sweep_triangulation.cpp', sections: [
+        { from: 'class SweepTriangulation', to: 'diagonals;', title: 'State',
+          body: 'The input polygon and the resulting diagonals, stored as point pairs for drawing.' },
+        { from: 'bool correct_triangle', tag: 'same', title: 'Is the diagonal inside?',
+          body: 'For a vertex on the same chain as the stack top, a diagonal to the second stack entry is valid only if the triangle (v, top, second) lies inside the polygon. Which turn sign means "inside" depends on the chain, so for the left chain the last two arguments are swapped, which flips the sign.' },
+        { from: 'void triangulate(', title: 'Entry',
+          body: 'Clears the previous result. A polygon needs at least 3 vertices.' },
+        { from: '// reverses clockwise polygon', tag: 'orient', title: 'Normalise orientation',
+          body: 'The shoelace formula gives twice the signed area. If it is negative the vertex order is reversed, so the forward walk always produces the same chain (called <code>right</code> in the code) regardless of how the user entered the polygon.' },
+        { from: '// we sort the indices', to: '});', tag: 'sort', title: 'Sort vertex indices by x',
+          body: 'Sorting indices instead of points keeps the polygon structure: <code>points[i±1]</code> are still the neighbours of vertex <code>i</code>. <code>order[k]</code> is the index of the k-th vertex the sweep line meets.' },
+        { from: 'std::vector<int> right = {order[0]};', tag: 'chains', title: 'Split into two chains',
+          body: 'Walking forward from the leftmost vertex until the rightmost gives one chain (<code>right</code>), walking backward gives the other (<code>left</code>). In a monotone polygon both chains are sorted by x, which is why the sweep works.' },
+        { from: '// the algorithm from the slides', to: 'int l_index', tag: 'setup', title: 'Stack setup',
+          body: 'The two leftmost vertices go on the stack. <code>r_index</code> and <code>l_index</code> count how far the sweep has advanced along each chain; whichever chain contains <code>order[1]</code> starts at 1.' },
+        { from: 'for (int i = 2; i < points.size() - 1', to: 'l_index += r ? 0 : 1;', tag: 'same', title: 'Which chain is v on?',
+          body: 'Every vertex except the last is processed in x order. If <code>order[i]</code> is the next vertex of the right chain, <code>r</code> is true and <code>r_index</code> advances; otherwise it belongs to the left chain.' },
+        { from: 'if (((order[i] == right[r_index])', to: 'stack.push_back(order[i]);', tag: 'same', title: 'Case 1: same chain as stack top',
+          body: 'The stack top is <code>v</code>\'s predecessor on the same chain. Pop while the triangle (v, top, second) is valid, adding a diagonal v–second each time. These are the vertices <code>v</code> can see. Then push <code>v</code>.' },
+        { from: '} else {', to: 'stack.push_back(order[i]);', tag: 'opposite', title: 'Case 2: opposite chain',
+          body: '<code>v</code> sees every vertex on the stack. Add a diagonal to each, except the bottom one, which is already connected to <code>v</code> by a polygon edge. The old top and <code>v</code> become the new stack.' },
+        { from: '// connects the last vertex', tag: 'last', title: 'Finish with the rightmost vertex',
+          body: 'The top of the stack is a polygon neighbour of the last vertex, so it is popped without a diagonal. Every other remaining entry except the bottom (the other neighbour) gets one. A simple polygon with n vertices always ends with n − 3 diagonals.' },
+        { from: 'public:', tag: 'last', title: 'Input: hull or polygon',
+          body: 'In polygon mode (<code>P</code>) the user\'s polygon is triangulated. In point mode the Graham-scan hull is used: a convex polygon is always monotone, so it is valid input. The sort makes the total <b>O(n log n)</b>; the sweep itself is linear.' },
+      ],
+    }],
+  },
+  {
+    id: 'kd', title: 'k-D tree', algo: 'kd', complexity: 'O(n log² n) build',
+    intro: 'A binary tree that splits the plane at the median point, alternating between vertical (x) and horizontal (y) cuts at each level. The drawing shows the splits as lines across each node\'s cell.',
+    files: [{
+      name: 'kd_tree.cpp', sections: [
+        { from: 'struct KdNode', to: '=};', title: 'Node',
+          body: 'Each node stores its point, depth (which decides the split axis), a parent pointer, and two children: <code>lesser</code> (left or above the split) and <code>greater</code>. <code>k</code> and <code>parent</code> are stored but not used by this visualisation.' },
+        { from: 'class KDTree', to: 'KdNode* root', title: 'Tree',
+          body: 'The tree owns its nodes through a raw pointer to the root.' },
+        { from: 'static void destroy', title: 'Freeing memory',
+          body: 'Post-order deletion: children first, then the node. Called before every rebuild and in the destructor.' },
+        { from: 'KdNode* build(', to: 'if (pts.size() == 0)', tag: 'root', title: 'Recursive build',
+          body: '<code>pts</code> is taken by value, so each call can sort its own copy. An empty set gives an empty subtree.' },
+        { from: 'if (depth % 2 == 0){', tag: 'root', title: 'Alternate the axis',
+          body: 'Even depth sorts by x (the node will split vertically), odd depth by y (horizontal split).' },
+        { from: 'int half = std::floor', to: 'KdNode* new_node', tag: 'build', title: 'Median as the node',
+          body: 'The middle element of the sorted list is the median, so both halves get roughly half the points and the tree stays balanced with depth about log₂ n.<br><br><code>pts.size() / 2</code> is already integer division, so the <code>std::floor</code> has no effect.' },
+        { from: 'new_node->lesser = build', to: 'return new_node;', tag: 'build', title: 'Recurse on both halves',
+          body: 'Points before the median go to <code>lesser</code>, points after it to <code>greater</code>; the median itself lives in the node. Sorting at every level costs O(n log n) per level, giving <b>O(n log² n)</b> overall. <code>std::nth_element</code> would find the median in linear time and give O(n log n).' },
+        { from: 'void drawNode(', tag: 'done', title: 'Drawing the cells',
+          body: 'The current cell\'s bounds are passed down. An x-split node draws a vertical red line from <code>minY</code> to <code>maxY</code> through its point, then shrinks the cell to its left or right part for the children. A y-split node does the same with a horizontal green line.<br><br>Thickness is <code>5 − depth</code>, so deeper splits are thinner. From depth 5 on it reaches zero or below and those lines are no longer drawn properly; the web demo clamps the width so they stay visible.' },
+        { from: 'public:', tag: 'done', title: 'Lifecycle',
+          body: 'On every change the old tree is destroyed and rebuilt from scratch. Drawing starts with the whole window as the root cell.' },
+      ],
+    }],
+  },
+  {
+    id: 'delaunay', title: 'Delaunay triangulation', algo: 'delaunay', complexity: 'O(n²)',
+    intro: 'Incremental construction with an active edge list (AEL). Starting from one triangle, each active edge looks for the point on its outer side with the smallest Delaunay distance, which yields a triangle with an empty circumcircle.',
+    files: [{
+      name: 'delaunay.hpp', sections: [
+        { from: '/// Oriented edge', title: 'Edge and Triangle',
+          body: '<code>Edge</code> is oriented: <code>u→v</code> and <code>v→u</code> are different edges, and "left of the edge" depends on the direction. Equality compares both endpoints in order.' },
+        { from: '/// Delaunay triangulation of', title: 'Exported function',
+          body: 'Declared here so <code>voronoi.cpp</code> can reuse the triangulation.' },
+      ],
+    }, {
+      name: 'delaunay_triangulation.cpp', sections: [
+        { from: 'class DelaunayTriangulation', to: 'std::vector<Triangle> DT;', title: 'State',
+          body: '<code>computeDelaunay</code> is a friend so it can call the private <code>incrementalDelaunay</code>. A circle is a (centre, radius) pair.' },
+        { from: 'float distance(', title: 'Distance helpers',
+          body: 'Euclidean distance and a point-in-circle test. <code>point_inside</code> is not used by the algorithm.' },
+        { from: 'float cross_product(', tag: 'first', title: 'Orientation test',
+          body: 'Cross product of p1→p2 and p1→p3. Positive means p3 is on the side this code calls "left" of p1→p2. All triangles are built with this orientation.' },
+        { from: 'Circle circum_circle(', tag: 'first', title: 'Circumcircle',
+          body: 'Closed-form circumcentre. The cross product is twice the triangle\'s signed area and appears in the denominator; collinear points (cross product 0) have no circumcircle, so a zero circle is returned.' },
+        { from: 'float delaunay_dist(', tag: 'first', title: 'Delaunay distance',
+          body: 'The circumradius of (a, b, p), negated when the circumcentre lies on the other side of <code>ab</code> than "left".<br><br>Of all points left of the edge, the one with the smallest signed value has the circle that bulges least into the left half-plane. That circle contains no other point on that side, so the triangle is Delaunay.' },
+        { from: 'geo::Point closest_point(', tag: 'seed', title: 'Nearest neighbour',
+          body: 'Linear search for the closest point to <code>p</code>, ignoring <code>p</code> itself. The edge to a nearest neighbour is always in the Delaunay triangulation, which makes it a safe starting edge.' },
+        { from: 'std::pair<bool, geo::Point> smallest_del_dist_left(', tag: 'ael', title: 'Best point left of an edge',
+          body: 'Scans all points strictly left of <code>e</code> (<code>cross_product &gt; 0</code>) and keeps the one with the smallest Delaunay distance. <code>found</code> is false when nothing is on that side, which means <code>e</code> lies on the convex hull.' },
+        { from: 'void add(Edge e', tag: 'ael', title: 'Add to the active edge list',
+          body: 'If the reversed edge is already active, the edge now has a triangle on both sides and is finished: remove the reversed copy and do not add <code>e</code>. Otherwise <code>e</code> becomes active, waiting for a triangle on its other side.' },
+        { from: 'void incrementalDelaunay(', to: 'geo::Point p2 = closest_point', tag: 'seed', title: 'Start edge',
+          body: 'Take the first point and its nearest neighbour.' },
+        { from: 'Edge e = {p1, p2};', to: '=}', tag: 'first', title: 'Find the first triangle',
+          body: 'Look for the best point left of p1→p2. If there is none, reverse the edge and look on the other side. If that fails too, all points are collinear and there is no triangulation.' },
+        { from: 'geo::Point p = pp.second;', to: 'DT.push_back({p1, p2, p});', tag: 'first', title: 'Store it, activate its edges',
+          body: 'The triangle\'s three edges are added in a consistent orientation (p1→p2→p→p1), so its interior is to the left of each of them.' },
+        { from: 'while (AEL.size() > 0){', tag: 'ael', title: 'Main loop',
+          body: 'Pop an active edge and look on its <b>other</b> side: reversing it to <code>v→u</code> turns the unexplored side into "left". If a point is found, triangle (v, u, p) is output and its two new edges go through <code>add()</code>, which either activates them or closes them against an existing opposite copy. If nothing is found, the edge is on the convex hull.<br><br>Each popped edge scans all <code>n</code> points and there are O(n) edges, so the total is <b>O(n²)</b>.' },
+        { from: 'public:', tag: 'done', title: 'Wrapper',
+          body: 'Recomputes the triangulation on every change and draws each triangle as a closed red polyline.' },
+        { from: 'std::vector<Triangle> computeDelaunay(const', to: '=}', tag: 'done', title: 'Reusable entry point',
+          body: 'Creates a temporary instance and runs the same algorithm, so <code>voronoi.cpp</code> gets the triangles without duplicating code.' },
+      ],
+    }],
+  },
+  {
+    id: 'voronoi', title: 'Voronoi diagram', algo: 'voronoi', complexity: 'O(n²) via Delaunay',
+    intro: 'The Voronoi diagram is the dual of the Delaunay triangulation: each triangle\'s circumcentre is a Voronoi vertex, and two triangles sharing an edge give a Voronoi edge between their circumcentres. Hull edges give rays to infinity.',
+    files: [{
+      name: 'voronoi.cpp', sections: [
+        { from: '/// A finished Voronoi edge', to: '=};', title: 'Voronoi edge',
+          body: 'A segment. Unbounded edges are stored with the far end 10,000 px away so they can be drawn like any other segment.' },
+        { from: 'using Key =', to: '=}', title: 'Map key for an oriented edge',
+          body: 'An edge is keyed by its four coordinates. Exact float keys work here because the same <code>geo::Point</code> values are copied around, never recomputed.' },
+        { from: 'class VoronoiDiagram', to: 'voronoi;', tag: 'dt', title: 'State',
+          body: 'Keeps both the Delaunay input (drawn thin black) and the Voronoi result (drawn red).' },
+        { from: 'geo::Point circumcenter(const Triangle& t)', tag: 'centers', title: 'Circumcentre',
+          body: 'The same formula as in the Delaunay file, returning only the centre. The centre is equidistant from the three sites, which is exactly a Voronoi vertex.' },
+        { from: 'float cross_product(', title: 'Orientation helper',
+          body: 'Duplicate of the Delaunay helper, needed by <code>circumcenter</code>.' },
+        { from: 'int get_triangle_index_from_edge(', title: 'Edge lookup',
+          body: 'Returns the index of the triangle that owns the oriented edge, or −1.' },
+        { from: 'std::vector<VoronoiEdge> constructVoronoi(', to: 'std::vector<VoronoiEdge> edges;', title: 'Construction',
+          body: 'Two cases per triangle edge: an edge shared with another triangle gives a segment between the two circumcentres, a convex-hull edge gives an outward ray.' },
+        { from: 'std::map<Key, int> owner;', to: 'std::vector<bool> triangle_complete', tag: 'dt', title: 'Edge → triangle map',
+          body: 'Every triangle registers its three edges in its own orientation (a→b, b→c, c→a). All Delaunay triangles share the same orientation, so the neighbour across edge a→b owns the <b>reversed</b> edge b→a. That makes neighbour lookup a single map query.' },
+        { from: 'for (int i = 0; i < DT.size(); i++){', to: 'geo::Point c = circumcenter(DT[i]);', tag: 'centers', title: 'Per triangle',
+          body: 'For each triangle, compute its circumcentre <code>c</code>. <code>triangle_complete</code> marks triangles already processed, but only the current one is ever marked.' },
+        { from: 'int it = get_triangle_index_from_edge({DT[i].b, DT[i].a}', tag: 'edges', title: 'Edge a→b: segment or ray',
+          body: 'Look up the triangle owning b→a.<br><br><b>Not found</b>: a→b is a convex-hull edge. Its Voronoi edge is a ray from <code>c</code> perpendicular to the edge. <code>n = (d.y, −d.x)</code> is the edge direction rotated to point away from the triangle\'s interior, i.e. outward; it is scaled to 10,000 px.<br><br><b>Found</b>: emit the segment between the two circumcentres.' },
+        { from: 'it = get_triangle_index_from_edge({DT[i].c, DT[i].b}', tag: 'edges', title: 'Edges b→c and c→a',
+          body: 'The same logic for the remaining two edges. The three blocks differ only in the edge, so they could be one loop over the three edge pairs.' },
+        { from: 'triangle_complete[i] = true;', to: 'return edges;', tag: 'done', title: 'Result',
+          body: 'Each interior Voronoi edge is emitted twice, once from each adjacent triangle. That is harmless for drawing; skipping neighbours with <code>it &lt; i</code> would emit each one once.' },
+        { from: 'public:', tag: 'done', title: 'Wrapper',
+          body: 'Recomputes Delaunay and then Voronoi on every change. Triangles are drawn first (thin black), Voronoi edges on top (red, 2 px).' },
+      ],
+    }],
+  },
+  {
+    id: 'helpers', title: 'Helpers & host', algo: 'helpers', complexity: 'O(1)',
+    intro: 'The geometric predicates shared by every algorithm, and the host app that switches between them. In the demo, drag a, b and c to see the predicates change.',
+    fixedPoints: 3,
+    files: [{
+      name: 'helpers.hpp', sections: [
+        { from: 'inline float angle_between_points', tag: 'angle', title: 'angle_between_points(a, b, c)',
+          body: 'The angle at <code>b</code> from ray b→a to ray b→c. The difference of two <code>atan2</code> values lies in (−2π, 2π); adding 2π and taking <code>fmod</code> maps it to [0, 2π). Graham scan uses it to sort points around the pivot.' },
+        { from: 'inline float left_turn_crit', tag: 'turn', title: 'left_turn_crit(a, b, c)',
+          body: 'The 2-D cross product (b − a) × (c − a): twice the signed area of triangle abc. Its sign says which side of line ab the point c is on, and zero means collinear.<br><br>Because screen y grows downward, a positive value is a <b>clockwise</b> turn as seen on screen, the mirror image of the textbook convention.' },
+        { from: 'inline float distance_squared', tag: 'dist', title: 'distance_squared(a, b)',
+          body: 'Squared Euclidean distance. When distances are only compared, the square root is unnecessary.' },
+      ],
+    }, {
+      name: 'algorithm.hpp', sections: [
+        { from: '/// One visualised algorithm', title: 'The Algorithm interface',
+          body: 'Every assignment implements three hooks: a display name, <code>onPointsChanged()</code> to recompute (called on edits and on selection), and <code>onDraw()</code> called every frame.' },
+        { from: '// Factories, one per assignment file', title: 'Factories',
+          body: 'Each assignment file defines one factory function. Adding an algorithm means declaring its factory here and registering it in <code>main.cpp</code>.' },
+      ],
+    }, {
+      name: 'main.cpp', sections: [
+        { from: '/// Single window hosting every algorithm', title: 'Selecting an algorithm',
+          body: '<code>select()</code> changes the current algorithm, updates the window title and calls <code>recompute()</code> so the new algorithm sees the current points.' },
+        { from: 'void onPointsChanged() override', title: 'Forwarding hooks and HUD',
+          body: 'App events are forwarded to the selected algorithm. The HUD lists all algorithms in the top-right corner with the active one in red.' },
+        { from: 'void handleEvent(const sf::Event& event)', title: 'Keyboard',
+          body: 'Keys 1–9 (and the numpad) select an algorithm, Tab cycles. Everything else goes to <code>geo::App::handleEvent</code>, so the usual point editing keeps working.' },
+        { from: 'public:', title: 'Registration order',
+          body: 'The order here is the order of the number keys: 1 gift wrapping … 6 Voronoi.' },
+        { from: 'int main()', title: 'main', body: 'Construct the app and run its event loop.' },
+      ],
+    }],
+  },
+];
+
+/** Maps section specs to line ranges (0-based, inclusive) in `lines`. */
+function resolveSections(lines, specs) {
+  const find = (pat, from) => {
+    for (let i = from; i < lines.length; i++) {
+      if (pat.startsWith('=') ? lines[i].trim() === pat.slice(1) : lines[i].includes(pat)) return i;
+    }
+    return -1;
+  };
+  const found = [];
+  const missing = [];
+  let pos = 0;
+  for (const spec of specs) {
+    const start = find(spec.from, pos);
+    if (start < 0) { missing.push(spec.from); continue; }
+    found.push({ ...spec, start });
+    const toIdx = spec.to ? find(spec.to, start) : -1;
+    pos = (toIdx >= 0 ? toIdx : start) + 1;
+  }
+  found.forEach((s, k) => {
+    const limit = k + 1 < found.length ? found[k + 1].start - 1 : lines.length - 1;
+    let end = s.to ? find(s.to, s.start) : limit;
+    if (end < 0 || end > limit) end = limit;
+    while (end > s.start && lines[end].trim() === '') end--;
+    s.end = end;
+  });
+  return { sections: found, missing };
+}
+
+if (typeof module !== 'undefined') module.exports = { TABS, resolveSections };
+
+</script>
+<script>
+(() => {
+  const W = 640, H = 440;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // ---------- seeded sample data
+  let seed = 20261204;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const randomPoints = (n) => Array.from({ length: n }, () => ({ x: Math.round(50 + rand() * (W - 100)), y: Math.round(45 + rand() * (H - 90)) }));
+  const state = {
+    points: randomPoints(14),
+    polygon: ALGOS.randomMonotone(rand, W, H, 11),
+    tri: [{ x: 170, y: 300 }, { x: 330, y: 150 }, { x: 480, y: 290 }],
+    polygonMode: true,
+    tab: null, sec: 0, frames: [], frame: 0, playing: null,
+  };
+
+  // ---------- syntax highlighting (small C++ tokenizer)
+  const KW = new Set('class struct public private protected return if else for while do continue break const static inline using auto new delete nullptr true false template typename operator friend virtual override default this'.split(' '));
+  const TY = new Set('int float double bool void size_t char unsigned long std vector map list pair tuple string unique_ptr set stack Point Edge Triangle Circle Key App Algorithm KdNode VoronoiEdge RenderWindow Color Event Keyboard geo sf'.split(' '));
+  function highlight(lines) {
+    let inBlock = false;
+    return lines.map((line) => {
+      if (/^\s*#/.test(line)) return `<span class="c-pre">${esc(line)}</span>`;
+      let out = '', i = 0;
+      while (i < line.length) {
+        if (inBlock) {
+          const e = line.indexOf('*/', i);
+          const stop = e < 0 ? line.length : e + 2;
+          out += `<span class="c-com">${esc(line.slice(i, stop))}</span>`;
+          i = stop; if (e >= 0) inBlock = false; continue;
+        }
+        const rest = line.slice(i);
+        let m;
+        if (rest.startsWith('//')) { out += `<span class="c-com">${esc(rest)}</span>`; break; }
+        if (rest.startsWith('/*')) { inBlock = true; continue; }
+        if ((m = rest.match(/^"(?:[^"\\]|\\.)*"/))) { out += `<span class="c-str">${esc(m[0])}</span>`; i += m[0].length; continue; }
+        if ((m = rest.match(/^\d+(?:\.\d+)?f?/)) && !/\w/.test(line[i - 1] || '')) { out += `<span class="c-num">${m[0]}</span>`; i += m[0].length; continue; }
+        if ((m = rest.match(/^[A-Za-z_]\w*/))) {
+          const w = m[0];
+          out += KW.has(w) ? `<span class="c-kw">${w}</span>` : TY.has(w) ? `<span class="c-ty">${w}</span>` : w;
+          i += w.length; continue;
+        }
+        out += esc(line[i]); i++;
+      }
+      return out;
+    });
+  }
+
+  // ---------- tabs
+  const tabsEl = $('tabs');
+  TABS.forEach((t, k) => {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'tab-' + t.id;
+    b.innerHTML = `<span class="kbd">${k < 6 ? k + 1 : '·'}</span>${esc(t.title)}`;
+    b.addEventListener('click', () => { location.hash = t.id; });
+    tabsEl.appendChild(b);
+  });
+
+  // ---------- build the code view for a tab
+  let flat = [];   // [{spec, file, el}]
+  function renderTab(tab) {
+    const col = $('codecol');
+    col.innerHTML = '';
+    flat = [];
+    const intro = document.createElement('section');
+    intro.className = 'panel intro';
+    intro.innerHTML = `<h2>${esc(tab.title)} <span class="cx">${esc(tab.complexity)}</span></h2><p>${tab.intro}</p>
+      <div class="hint">Click a highlighted block of code to read what it does; the demo jumps to the matching step.</div>`;
+    col.appendChild(intro);
+
+    for (const f of tab.files) {
+      const src = SOURCES[f.name];
+      const panel = document.createElement('section');
+      panel.className = 'panel file';
+      if (src == null) { panel.innerHTML = `<div class="file-head"><b>${esc(f.name)}</b> not found</div>`; col.appendChild(panel); continue; }
+      const lines = src.replace(/\n$/, '').split('\n');
+      const hl = highlight(lines);
+      const { sections } = resolveSections(lines, f.sections);
+      panel.innerHTML = `<div class="file-head"><b>assignments/${esc(f.name)}</b><span>${lines.length} lines</span></div>`;
+      const code = document.createElement('div'); code.className = 'code';
+      const inner = document.createElement('div'); inner.className = 'code-inner';
+      const lineHtml = (i) => `<div class="ln"><span class="no">${i + 1}</span><span class="tx">${hl[i] || ' '}</span></div>`;
+      let i = 0, s = 0;
+      while (i < lines.length) {
+        if (s < sections.length && sections[s].start === i) {
+          const spec = sections[s];
+          const idx = flat.length;
+          const el = document.createElement('div');
+          el.className = 'sec'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-pressed', 'false');
+          el.dataset.i = idx;
+          let html = `<div class="sec-head"><span class="sec-n">§${idx + 1}</span>${esc(spec.title)}<span class="live" title="Shown in the demo now"></span></div>`;
+          for (let j = spec.start; j <= spec.end; j++) html += lineHtml(j);
+          el.innerHTML = html;
+          el.addEventListener('click', (ev) => { if (!ev.target.closest('.explain')) selectSection(idx, true); });
+          el.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) { ev.preventDefault(); selectSection(idx, true); } });
+          inner.appendChild(el);
+          flat.push({ spec, file: f.name, el });
+          i = spec.end + 1; s++;
+        } else {
+          const wrap = document.createElement('div'); wrap.className = 'plain';
+          let html = '';
+          const stop = s < sections.length ? sections[s].start : lines.length;
+          for (; i < stop; i++) html += lineHtml(i);
+          wrap.innerHTML = html;
+          inner.appendChild(wrap);
+        }
+      }
+      code.appendChild(inner); panel.appendChild(code); col.appendChild(panel);
+    }
+  }
+
+  // ---------- explanation
+  const wide = matchMedia('(min-width: 1000px)');
+  function renderExplain() {
+    const ex = $('explain');
+    const cur = flat[state.sec];
+    if (!cur) { ex.innerHTML = '<p>No annotated sections found.</p>'; return; }
+    const { spec, file } = cur;
+    ex.innerHTML = `
+      <div class="ex-meta"><span>§${state.sec + 1} of ${flat.length}</span><span>${esc(file)} · ${spec.start === spec.end ? 'line ' + (spec.start + 1) : 'lines ' + (spec.start + 1) + '–' + (spec.end + 1)}</span></div>
+      <h3>${esc(spec.title)}</h3>
+      <div class="ex-body">${spec.body}</div>
+      <div class="ex-nav">
+        <button class="btn" type="button" data-go="-1" ${state.sec === 0 ? 'disabled' : ''}>← Previous</button>
+        <button class="btn" type="button" data-go="1" ${state.sec === flat.length - 1 ? 'disabled' : ''}>Next →</button>
+      </div>`;
+    ex.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); selectSection(state.sec + Number(b.dataset.go), true);
+    }));
+    placeExplain();
+  }
+  function placeExplain() {
+    const ex = $('explain');
+    if (wide.matches) { if (ex.parentElement !== $('side')) $('side').prepend(ex); }
+    else if (flat[state.sec]) flat[state.sec].el.appendChild(ex);
+  }
+  wide.addEventListener('change', placeExplain);
+
+  function selectSection(i, scroll) {
+    if (i < 0 || i >= flat.length) return;
+    state.sec = i;
+    flat.forEach((f, k) => f.el.setAttribute('aria-pressed', String(k === i)));
+    renderExplain();
+    const tag = flat[i].spec.tag;
+    if (tag) { const fi = state.frames.findIndex((f) => f.tag === tag); if (fi >= 0) setFrame(fi); }
+    if (scroll) flat[i].el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  // ---------- demo
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const tab = () => state.tab;
+  const inputPoints = () => {
+    const t = tab();
+    if (t.fixedPoints) return state.tri;
+    if (t.polygonMode && state.polygonMode) return state.polygon;
+    return state.points;
+  };
+  function recompute(keepTag) {
+    const t = tab();
+    const P = inputPoints();
+    state.frames = ALGOS[t.algo](P, { polygon: !!(t.polygonMode && state.polygonMode), W, H });
+    const fr = $('frame');
+    fr.max = Math.max(0, state.frames.length - 1);
+    const tag = keepTag ?? flat[state.sec]?.spec.tag;
+    let idx = tag ? state.frames.findIndex((f) => f.tag === tag) : -1;
+    if (idx < 0) idx = state.frames.length - 1;
+    setFrame(idx);
+  }
+  function setFrame(i) {
+    state.frame = Math.max(0, Math.min(i, state.frames.length - 1));
+    $('frame').value = state.frame;
+    $('frameN').textContent = `${state.frame + 1} / ${state.frames.length}`;
+    const f = state.frames[state.frame];
+    $('caption').innerHTML = f ? `<span class="tag">${esc(f.tag)}</span>${esc(f.caption)}` : '';
+    flat.forEach((x) => x.el.classList.toggle('is-live', !!f && x.spec.tag === f.tag));
+    draw();
+  }
+
+  function colors() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue(n).trim();
+    return { ink: g('--ink'), muted: g('--muted'), faint: g('--faint'), line: g('--line'), grid: g('--grid'), surface: g('--surface'),
+      accent: g('--accent'), mark: g('--mark'), markBg: g('--mark-bg'), bad: g('--bad'), a: g('--chain-a'), b: g('--chain-b'),
+      sx: g('--split-x'), sy: g('--split-y') };
+  }
+
+  let scale = 1;
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = cv.clientWidth || W;
+    scale = cssW / W;
+    const pxW = Math.round(cssW * dpr), pxH = Math.round(cssW * H / W * dpr);
+    if (cv.width !== pxW || cv.height !== pxH) { cv.width = pxW; cv.height = pxH; }
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    const C = colors();
+    const k = 1 / Math.min(1, scale);   // keep strokes readable on small screens
+    ctx.fillStyle = C.surface; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1 * k;
+    ctx.beginPath();
+    for (let x = 40; x < W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 40; y < H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    const ST = {
+      result: { c: C.accent, w: 2 }, active: { c: C.mark, w: 2.5 }, muted: { c: C.faint, w: 1 },
+      ghost: { c: C.line, w: 1, dash: [4, 4] }, bad: { c: C.bad, w: 2, dash: [6, 4] }, a: { c: C.a, w: 3 }, b: { c: C.b, w: 3 },
+      splitx: { c: C.sx, w: 2 }, splity: { c: C.sy, w: 2 }, ael: { c: C.mark, w: 2, alpha: 0.55 }, circle: { c: C.mark, w: 1.25, dash: [5, 4] },
+    };
+    const f = state.frames[state.frame];
+    const prims = f ? f.prims : [];
+    const stroke = (s, w) => {
+      const st = ST[s] || ST.muted;
+      ctx.strokeStyle = st.c; ctx.lineWidth = (w || st.w) * k; ctx.setLineDash((st.dash || []).map((d) => d * k)); ctx.globalAlpha = st.alpha || 1;
+    };
+    // fills first
+    for (const p of prims) {
+      if (p.t === 'rect') { ctx.fillStyle = C.markBg; ctx.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); }
+      if (p.t === 'poly' && p.fill && p.pts.length > 2) {
+        ctx.fillStyle = p.s === 'a' ? C.a : p.s === 'b' ? C.b : C.mark; ctx.globalAlpha = 0.14;
+        ctx.beginPath(); p.pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const p of prims) {
+      if (p.t === 'seg') { stroke(p.s, p.w); ctx.beginPath(); ctx.moveTo(p.a.x, p.a.y); ctx.lineTo(p.b.x, p.b.y); ctx.stroke(); }
+      else if (p.t === 'poly' && p.pts.length > 1) {
+        stroke(p.s); ctx.beginPath(); p.pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        if (p.closed) ctx.closePath(); ctx.stroke();
+      } else if (p.t === 'circle' && p.r > 0) { stroke(p.s); ctx.beginPath(); ctx.arc(p.c.x, p.c.y, p.r, 0, Math.PI * 2); ctx.stroke(); }
+      else if (p.t === 'arc') { stroke(p.s, 2); ctx.beginPath(); ctx.arc(p.c.x, p.c.y, p.r, p.a0, p.a1); ctx.stroke(); }
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+    // input points
+    const P = inputPoints();
+    ctx.fillStyle = C.ink;
+    for (const q of P) { ctx.beginPath(); ctx.arc(q.x, q.y, 3.6 * k, 0, Math.PI * 2); ctx.fill(); }
+
+    // point markers + labels
+    ctx.font = `600 ${12 * k}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textBaseline = 'bottom';
+    for (const p of prims) {
+      if (p.t === 'pt') {
+        const r = 7 * k;
+        ctx.lineWidth = 2 * k;
+        if (p.s === 'active') { ctx.strokeStyle = C.mark; ctx.fillStyle = C.markBg; ctx.beginPath(); ctx.arc(p.p.x, p.p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        else if (p.s === 'stack') { ctx.strokeStyle = C.accent; ctx.beginPath(); ctx.arc(p.p.x, p.p.y, r, 0, Math.PI * 2); ctx.stroke(); }
+        else if (p.s === 'dropped') {
+          ctx.strokeStyle = C.bad; ctx.beginPath();
+          ctx.moveTo(p.p.x - r, p.p.y - r); ctx.lineTo(p.p.x + r, p.p.y + r); ctx.moveTo(p.p.x + r, p.p.y - r); ctx.lineTo(p.p.x - r, p.p.y + r); ctx.stroke();
+        } else if (p.s === 'vertex') {
+          ctx.fillStyle = C.accent; ctx.beginPath(); ctx.rect(p.p.x - 3.5 * k, p.p.y - 3.5 * k, 7 * k, 7 * k); ctx.fill();
+        }
+        if (p.label) { ctx.fillStyle = p.s === 'stack' ? C.accent : C.mark; ctx.fillText(p.label, p.p.x + 9 * k, p.p.y - 6 * k); }
+      } else if (p.t === 'label') {
+        ctx.fillStyle = C.muted; ctx.font = `500 ${11 * k}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.fillText(p.text, p.p.x + 6 * k, p.p.y - 5 * k);
+        ctx.font = `600 ${12 * k}px ${getComputedStyle(document.body).fontFamily}`;
+      }
+    }
+  }
+
+  const LEGENDS = {
+    gift: [['accent', 'hull so far'], ['mark', 'current step'], ['line', 'points scanned']],
+    graham: [['accent', 'stack / hull'], ['mark', 'candidate'], ['bad', 'pop (wrong turn)']],
+    sweep: [['chain-a', 'right chain'], ['chain-b', 'left chain'], ['accent', 'diagonals, stack'], ['mark', 'current vertex']],
+    kd: [['split-x', 'x-split'], ['split-y', 'y-split'], ['mark', 'current cell']],
+    delaunay: [['accent', 'triangles'], ['mark', 'active edges, new triangle'], ['bad', 'hull edge']],
+    voronoi: [['faint', 'Delaunay'], ['accent', 'Voronoi edges'], ['mark', 'current triangle']],
+    helpers: [['chain-a', 'positive turn'], ['chain-b', 'negative turn'], ['mark', 'measured quantity']],
+  };
+
+  // ---------- pointer editing
+  const toLocal = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  const hit = (q) => {
+    const P = inputPoints(); const rad = 12 / Math.min(1, scale);
+    let best = -1, bd = rad * rad;
+    P.forEach((p, i) => { const d = (p.x - q.x) ** 2 + (p.y - q.y) ** 2; if (d <= bd) { bd = d; best = i; } });
+    return best;
+  };
+  let drag = -1, raf = 0;
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; recompute(); }); };
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    const q = toLocal(e); const P = inputPoints(); const h = hit(q);
+    if (h >= 0 && e.shiftKey && !tab().fixedPoints) { P.splice(h, 1); schedule(); return; }
+    if (h >= 0) drag = h;
+    else if (!tab().fixedPoints) { P.push({ x: Math.round(q.x), y: Math.round(q.y) }); drag = P.length - 1; schedule(); }
+    if (drag >= 0) cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (drag < 0) return;
+    const q = toLocal(e); const P = inputPoints();
+    P[drag] = { x: Math.round(Math.max(2, Math.min(W - 2, q.x))), y: Math.round(Math.max(2, Math.min(H - 2, q.y))) };
+    schedule();
+  });
+  const endDrag = () => { drag = -1; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (tab().fixedPoints) return;
+    const h = hit(toLocal(e)); if (h >= 0) { inputPoints().splice(h, 1); schedule(); }
+  });
+
+  $('randBtn').addEventListener('click', () => {
+    const t = tab();
+    if (t.fixedPoints) state.tri = randomPoints(3);
+    else if (t.polygonMode && state.polygonMode) state.polygon = ALGOS.randomMonotone(rand, W, H, 8 + Math.floor(rand() * 8));
+    else state.points = randomPoints(10 + Math.floor(rand() * 16));
+    recompute();
+  });
+  $('clearBtn').addEventListener('click', () => {
+    if (state.tab.polygonMode && state.polygonMode) state.polygon = []; else state.points = [];
+    recompute();
+  });
+  $('modeBtn').addEventListener('click', () => { state.polygonMode = !state.polygonMode; updateTools(); recompute(); });
+  function updateTools() {
+    const t = tab();
+    $('modeBtn').hidden = !t.polygonMode;
+    $('modeBtn').textContent = state.polygonMode ? 'Mode: polygon' : 'Mode: point set';
+    $('clearBtn').hidden = !!t.fixedPoints;
+    $('usage').textContent = t.fixedPoints ? 'Drag a, b or c. Random places them anew.'
+      : t.polygonMode && state.polygonMode ? 'Polygon mode: clicks append vertices in order (the polygon must stay x-monotone). Drag to move, right-click or Shift-click to delete.'
+        : 'Click to add a point, drag to move, right-click or Shift-click to delete.';
+    $('legend').innerHTML = (LEGENDS[t.algo] || []).map(([c, l]) => `<span><i class="sw" style="background: var(--${c})"></i>${esc(l)}</span>`).join('');
+  }
+
+  // ---------- scrubber
+  $('frame').addEventListener('input', (e) => { stop(); setFrame(Number(e.target.value)); });
+  $('prevF').addEventListener('click', () => { stop(); setFrame(state.frame - 1); });
+  $('nextF').addEventListener('click', () => { stop(); setFrame(state.frame + 1); });
+  function stop() { if (state.playing) { clearInterval(state.playing); state.playing = null; $('playF').textContent = 'Play'; } }
+  $('playF').addEventListener('click', () => {
+    if (state.playing) return stop();
+    if (state.frame >= state.frames.length - 1) setFrame(0);
+    $('playF').textContent = 'Pause';
+    state.playing = setInterval(() => { if (state.frame >= state.frames.length - 1) stop(); else setFrame(state.frame + 1); }, 650);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tgt = e.target;
+    if (tgt.matches && tgt.matches('input, textarea')) return;
+    if (e.key === 'j') selectSection(state.sec + 1, true);
+    else if (e.key === 'k') selectSection(state.sec - 1, true);
+    else if (e.key === 'ArrowRight') { stop(); setFrame(state.frame + 1); }
+    else if (e.key === 'ArrowLeft') { stop(); setFrame(state.frame - 1); }
+    else if (/^[1-7]$/.test(e.key)) location.hash = TABS[Number(e.key) - 1].id;
+  });
+
+  // ---------- routing
+  function route() {
+    const id = location.hash.slice(1);
+    const t = TABS.find((x) => x.id === id) || TABS[0];
+    stop();
+    state.tab = t;
+    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.id === 'tab-' + t.id)));
+    renderTab(t);
+    updateTools();
+    state.sec = Math.max(0, flat.findIndex((f) => f.spec.tag));
+    state.frames = [];
+    recompute(flat[state.sec]?.spec.tag);
+    selectSection(state.sec, false);
+  }
+  addEventListener('hashchange', route);
+  addEventListener('resize', () => draw());
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => draw());
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts) document.fonts.ready.then(() => draw());
+  route();
+})();
+</script>
